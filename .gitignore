@@ -1,0 +1,30 @@
+# Entornos virtuales (en cualquier nivel)
+**/venv/
+**/env/
+**/.env/
+
+# Archivos compilados de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Archivos binarios pesados
+*.so
+*.apk
+*.dll
+*.exe
+*.dylib
+
+# Dependencias
+node_modules/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema
+.DS_Store
+Thumbs.db

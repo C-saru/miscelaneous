@@ -1,0 +1,105 @@
+.class public final Lcom/adapty/internal/crossplatform/AdaptyErrorCodeSerializer;
+.super Ljava/lang/Object;
+.source "AdaptyErrorCodeSerializer.kt"
+
+# interfaces
+.implements Lcom/google/gson/JsonSerializer;
+
+
+# annotations
+.annotation system Ldalvik/annotation/Signature;
+    value = {
+        "Ljava/lang/Object;",
+        "Lcom/google/gson/JsonSerializer<",
+        "Lcom/adapty/errors/AdaptyErrorCode;",
+        ">;"
+    }
+.end annotation
+
+.annotation runtime Lkotlin/Metadata;
+    d1 = {
+        "\u0000$\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0008\u0002\n\u0002\u0018\u0002\n\u0002\u0008\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0018\u0002\n\u0000\u0008\u0000\u0018\u00002\u0008\u0012\u0004\u0012\u00020\u00020\u0001B\u0005\u00a2\u0006\u0002\u0010\u0003J \u0010\u0004\u001a\u00020\u00052\u0006\u0010\u0006\u001a\u00020\u00022\u0006\u0010\u0007\u001a\u00020\u00082\u0006\u0010\t\u001a\u00020\nH\u0016\u00a8\u0006\u000b"
+    }
+    d2 = {
+        "Lcom/adapty/internal/crossplatform/AdaptyErrorCodeSerializer;",
+        "Lcom/google/gson/JsonSerializer;",
+        "Lcom/adapty/errors/AdaptyErrorCode;",
+        "()V",
+        "serialize",
+        "Lcom/google/gson/JsonElement;",
+        "src",
+        "typeOfSrc",
+        "Ljava/lang/reflect/Type;",
+        "context",
+        "Lcom/google/gson/JsonSerializationContext;",
+        "crossplatform_release"
+    }
+    k = 0x1
+    mv = {
+        0x1,
+        0x8,
+        0x0
+    }
+    xi = 0x30
+.end annotation
+
+
+# direct methods
+.method public constructor <init>()V
+    .locals 0
+
+    .line 12
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public serialize(Lcom/adapty/errors/AdaptyErrorCode;Ljava/lang/reflect/Type;Lcom/google/gson/JsonSerializationContext;)Lcom/google/gson/JsonElement;
+    .locals 1
+
+    const-string/jumbo v0, "src"
+
+    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
+
+    const-string/jumbo v0, "typeOfSrc"
+
+    invoke-static {p2, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
+
+    const-string p2, "context"
+
+    invoke-static {p3, p2}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
+
+    .line 19
+    new-instance p2, Lcom/google/gson/JsonPrimitive;
+
+    invoke-virtual {p1}, Lcom/adapty/errors/AdaptyErrorCode;->getValue$adapty_release()I
+
+    move-result p1
+
+    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object p1
+
+    check-cast p1, Ljava/lang/Number;
+
+    invoke-direct {p2, p1}, Lcom/google/gson/JsonPrimitive;-><init>(Ljava/lang/Number;)V
+
+    check-cast p2, Lcom/google/gson/JsonElement;
+
+    return-object p2
+.end method
+
+.method public bridge synthetic serialize(Ljava/lang/Object;Ljava/lang/reflect/Type;Lcom/google/gson/JsonSerializationContext;)Lcom/google/gson/JsonElement;
+    .locals 0
+
+    .line 12
+    check-cast p1, Lcom/adapty/errors/AdaptyErrorCode;
+
+    invoke-virtual {p0, p1, p2, p3}, Lcom/adapty/internal/crossplatform/AdaptyErrorCodeSerializer;->serialize(Lcom/adapty/errors/AdaptyErrorCode;Ljava/lang/reflect/Type;Lcom/google/gson/JsonSerializationContext;)Lcom/google/gson/JsonElement;
+
+    move-result-object p1
+
+    return-object p1
+.end method

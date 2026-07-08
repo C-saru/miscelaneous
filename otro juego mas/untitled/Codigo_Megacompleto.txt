@@ -1,0 +1,770 @@
+--- ARCHIVO: ./hud.py ---
+import pygame
+from settings import *
+from asset_mgr import get_font
+
+class HUD:
+    def __init__(self):
+        self.messages = []
+
+    def add_message(self, text):
+        self.messages.append([text, 120])
+
+    def draw(self, surface, money, combo_level, combo_timer):
+        font_large = get_font(32)
+        font_medium = get_font(24)
+        
+        money_txt = font_large.render(f"${money}", True, GREEN)
+        surface.blit(money_txt, (20, 20))
+        
+        if combo_level > 0:
+            combo_txt = font_large.render(f"COMBO x{combo_level} (+{combo_level*10}%)", True, YELLOW)
+            surface.blit(combo_txt, (200, 20))
+            
+            bar_width = 150
+            bar_height = 10
+            fill = int(bar_width * (combo_timer / 600))
+            pygame.draw.rect(surface, DARK_GRAY, (200, 60, bar_width, bar_height))
+            pygame.draw.rect(surface, YELLOW, (200, 60, fill, bar_height))
+
+        for i, msg in enumerate(self.messages):
+            msg_txt = font_medium.render(msg[0], True, WHITE)
+            surface.blit(msg_txt, (WORLD_WIDTH // 2 - 50, 100 + (i * 30)))
+            msg[1] -= 1
+            
+        self.messages = [m for m in self.messages if m[1] > 0]
+-e 
+
+--- ARCHIVO: ./asset_mgr.py ---
+import pygame
+import os
+
+_images = {}
+_fonts = {}
+
+def get_image(name, size=(48, 48), fallback_color=(255, 0, 255)):
+    if name in _images:
+        return _images[name]
+    
+    path = os.path.join("assets", f"{name}.png")
+    if os.path.exists(path):
+        try:
+            img = pygame.image.load(path).convert_alpha()
+            img = pygame.transform.scale(img, size)
+            _images[name] = img
+            return img
+        except Exception as e:
+            print(f"Error cargando {path}: {e}")
+            
+    surf = pygame.Surface(size)
+    surf.fill(fallback_color)
+    pygame.draw.rect(surf, (0, 0, 0), surf.get_rect(), 2)
+    _images[name] = surf
+    return surf
+
+def get_font(size=24):
+    if size in _fonts:
+        return _fonts[size]
+    
+    font = pygame.font.SysFont("Arial", size, bold=True)
+    _fonts[size] = font
+    return font
+-e 
+
+--- ARCHIVO: ./customer.py ---
+import pygame
+import random
+import math
+from settings import *
+from asset_mgr import get_image, get_font
+
+class Customer:
+    def __init__(self, target_table, cust_type=None):
+        self.x = 0
+        self.y = SCREEN_HEIGHT // 2
+        self.target = target_table
+        self.state = CUST_ENTERING
+        self.type = cust_type if cust_type else random.choice([TYPE_REGULAR, TYPE_VIP, TYPE_CRITIC, TYPE_BUSINESS, TYPE_STUDENT])
+        
+        if self.type == TYPE_VIP:
+            self.order = "cooked_meat"
+        elif self.type == TYPE_STUDENT:
+            self.order = "cooked_fries"
+        else:
+            self.order = random.choice(["cooked_meat", "cooked_fries"])
+        
+        base_patience = {
+            TYPE_NORMAL: 3600,
+            TYPE_REGULAR: 3600,
+            TYPE_VIP: 1800,
+            TYPE_CRITIC: 2400,
+            TYPE_BUSINESS: 1800,
+            TYPE_STUDENT: 4800
+        }
+        self.max_patience = base_patience.get(self.type, 3600)
+        self.patience = self.max_patience
+        self.speed = 2
+        
+        if self.type == TYPE_VIP:
+            self.eat_timer = random.randint(120, 240)
+        elif self.type == TYPE_STUDENT:
+            self.eat_timer = random.randint(300, 600)
+        else:
+            self.eat_timer = random.randint(180, 420)
+
+    def update(self, busyness=1):
+        if self.state == CUST_ENTERING:
+            dist = math.hypot(self.target.x - self.x, self.target.y - self.y)
+            if dist < 5:
+                self.state = CUST_WAITING_ORDER
+            else:
+                angle = math.atan2(self.target.y - self.y, self.target.x - self.x)
+                self.x += math.cos(angle) * self.speed
+                self.y += math.sin(angle) * self.speed
+
+        elif self.state == CUST_WAITING_ORDER:
+            multiplier = 0.4 if self.type in [TYPE_VIP, TYPE_CRITIC] else 0.2
+            decay_rate = 1.0 + (busyness * multiplier)
+            self.patience -= decay_rate
+            if self.patience <= 0:
+                self.state = CUST_LEAVING
+
+        elif self.state == CUST_EATING:
+            self.eat_timer -= 1
+            if self.eat_timer <= 0:
+                self.state = CUST_LEAVING
+
+        elif self.state == CUST_LEAVING:
+            target_x, target_y = -50, SCREEN_HEIGHT // 2
+            dist = math.hypot(target_x - self.x, target_y - self.y)
+            if dist < 5:
+                return False
+            else:
+                angle = math.atan2(target_y - self.y, target_x - self.x)
+                self.x += math.cos(angle) * self.speed
+                self.y += math.sin(angle) * self.speed
+                if self.x < -40:
+                    return False
+        return True
+
+    def draw(self, surface):
+        colors = {
+            TYPE_NORMAL: WHITE,
+            TYPE_REGULAR: WHITE,
+            TYPE_VIP: YELLOW,
+            TYPE_CRITIC: RED,
+            TYPE_BUSINESS: BLUE,
+            TYPE_STUDENT: GREEN
+        }
+        color = colors.get(self.type, WHITE)
+        
+        img = get_image(f"cust_{self.type}", (40, 40), color)
+        surface.blit(img, (int(self.x) - 20, int(self.y) - 20))
+        
+        font = get_font(14)
+        type_text = font.render(self.type, True, BLACK)
+        surface.blit(type_text, (int(self.x) - 20, int(self.y) - 40))
+
+        if self.state == CUST_WAITING_ORDER:
+            order_img = get_image(self.order, (24, 24), WHITE)
+            surface.blit(order_img, (int(self.x) + 20, int(self.y) - 40))
+            
+            p_width = 40
+            p_height = 5
+            p_fill = int(p_width * max(0, self.patience) / self.max_patience)
+            p_color = GREEN if self.patience > self.max_patience * 0.5 else ORANGE if self.patience > self.max_patience * 0.2 else RED
+            pygame.draw.rect(surface, RED, (int(self.x) - 20, int(self.y) + 25, p_width, p_height))
+            pygame.draw.rect(surface, p_color, (int(self.x) - 20, int(self.y) + 25, p_fill, p_height))
+            
+        elif self.state == CUST_EATING:
+            font_small = get_font(12)
+            eat_txt = font_small.render("Eating...", True, WHITE)
+            surface.blit(eat_txt, (int(self.x) + 20, int(self.y) - 20))
+-e 
+
+--- ARCHIVO: ./settings.py ---
+import pygame
+
+SCREEN_WIDTH = 1280
+SCREEN_HEIGHT = 720
+WORLD_WIDTH = 840
+KITCHEN_WIDTH = 440
+FPS = 60
+TILE_SIZE = 48
+
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+GRAY = (200, 200, 200)
+DARK_GRAY = (100, 100, 100)
+RED = (255, 50, 50)
+GREEN = (50, 255, 50)
+BLUE = (50, 50, 255)
+YELLOW = (255, 255, 50)
+ORANGE = (255, 165, 0)
+BROWN = (139, 69, 19)
+
+CUST_ENTERING = "ENTERING"
+CUST_WAITING_ORDER = "WAITING_ORDER"
+CUST_EATING = "EATING"
+CUST_LEAVING = "LEAVING"
+
+TYPE_NORMAL = "Normal"
+TYPE_CRITIC = "Critic"
+TYPE_BUSINESS = "Business"
+TYPE_STUDENT = "Student"
+TYPE_REGULAR = "Regular"
+TYPE_VIP = "VIP"
+
+COOK_TIME_BURGER = 300
+BURNT_TIME_BURGER = 480
+COOK_TIME_FRIES = 240
+BURNT_TIME_FRIES = 384
+-e 
+
+--- ARCHIVO: ./kitchen.py ---
+import pygame
+import math
+from settings import *
+from asset_mgr import get_image, get_font
+
+ITEM_COLORS = {
+    "raw_meat": RED,
+    "cooked_meat": BROWN,
+    "burnt_meat": BLACK,
+    "raw_potato": YELLOW,
+    "cooked_fries": ORANGE,
+    "burnt_fries": BLACK
+}
+
+class Station:
+    def __init__(self, x, y, name):
+        self.rect = pygame.Rect(x, y, 100, 100)
+        self.name = name
+        self.item = None
+        self.cook_timer = 0
+        self.state = "EMPTY"
+
+    def draw_stock_display(self, surface, meat_stock, potato_stock):
+        box_y = self.rect.y - 40
+        pygame.draw.rect(surface, BLACK, (self.rect.x, box_y, 100, 20))
+        pygame.draw.rect(surface, WHITE, (self.rect.x, box_y, 100, 20), 1)
+        
+        font_small = get_font(12)
+        
+        meat_img = get_image("raw_meat", (16, 16), ITEM_COLORS["raw_meat"])
+        surface.blit(meat_img, (self.rect.x + 5, box_y + 2))
+        meat_txt = font_small.render(str(meat_stock), True, RED if meat_stock == 0 else WHITE)
+        surface.blit(meat_txt, (self.rect.x + 25, box_y + 4))
+        
+        potato_img = get_image("raw_potato", (16, 16), ITEM_COLORS["raw_potato"])
+        surface.blit(potato_img, (self.rect.x + 55, box_y + 2))
+        potato_txt = font_small.render(str(potato_stock), True, RED if potato_stock == 0 else WHITE)
+        surface.blit(potato_txt, (self.rect.x + 75, box_y + 4))
+
+    def draw_progress_bar(self, surface, max_cook, max_burnt):
+        if self.state in ["COOKING", "DONE", "BURNT"]:
+            bar_width = 80
+            bar_height = 10
+            bar_x = self.rect.x + 10
+            bar_y = self.rect.y - 15
+            
+            pygame.draw.rect(surface, DARK_GRAY, (bar_x, bar_y, bar_width, bar_height))
+            
+            if self.state == "BURNT":
+                progress = 1.0
+                color = RED
+            elif self.cook_timer < max_cook:
+                progress = self.cook_timer / max_cook
+                color = YELLOW
+            else:
+                progress = (self.cook_timer - max_cook) / (max_burnt - max_cook)
+                color = ORANGE if progress < 0.7 else RED
+                
+            fill_width = int(bar_width * min(progress, 1.0))
+            pygame.draw.rect(surface, color, (bar_x, bar_y, fill_width, bar_height))
+            pygame.draw.rect(surface, BLACK, (bar_x, bar_y, bar_width, bar_height), 1)
+
+        def draw_requirement_sign(self, surface, item_name, color):
+            sign_rect = pygame.Rect(self.rect.x - 30, self.rect.y + 35, 30, 30)
+            pygame.draw.rect(surface, (200, 200, 200), sign_rect)
+            pygame.draw.rect(surface, BLACK, sign_rect, 1)
+            req_img = get_image(item_name, (24, 24), color)
+            surface.blit(req_img, (sign_rect.x + 3, sign_rect.y + 3))
+
+class BurgerStation(Station):
+    def update(self):
+        if self.state in ["COOKING", "DONE"]:
+            self.cook_timer += 1
+            if self.cook_timer >= BURNT_TIME_BURGER:
+                self.state = "BURNT"
+                self.item = "burnt_meat"
+            elif self.cook_timer >= COOK_TIME_BURGER:
+                self.state = "DONE"
+                self.item = "cooked_meat"
+
+    def draw(self, surface, meat_stock=0, potato_stock=0):
+        pygame.draw.rect(surface, DARK_GRAY, self.rect)
+        pygame.draw.rect(surface, BLACK, self.rect, 2)
+        
+        self.draw_requirement_sign(surface, "raw_meat", RED)
+        self.draw_stock_display(surface, meat_stock, potato_stock)
+        
+        if self.item:
+            color = ITEM_COLORS.get(self.item, WHITE)
+            img = get_image(self.item, (64, 64), color)
+            surface.blit(img, (self.rect.x + 18, self.rect.y + 18))
+            
+        self.draw_progress_bar(surface, COOK_TIME_BURGER, BURNT_TIME_BURGER)
+
+class FryerStation(Station):
+    def update(self):
+        if self.state in ["COOKING", "DONE"]:
+            self.cook_timer += 1
+            if self.cook_timer >= BURNT_TIME_FRIES:
+                self.state = "BURNT"
+                self.item = "burnt_fries"
+            elif self.cook_timer >= COOK_TIME_FRIES:
+                self.state = "DONE"
+                self.item = "cooked_fries"
+
+    def draw(self, surface, meat_stock=0, potato_stock=0):
+        pygame.draw.rect(surface, ORANGE, self.rect)
+        pygame.draw.rect(surface, BLACK, self.rect, 2)
+        
+        self.draw_requirement_sign(surface, "raw_potato", YELLOW)
+        self.draw_stock_display(surface, meat_stock, potato_stock)
+        
+        if self.item:
+            color = ITEM_COLORS.get(self.item, WHITE)
+            img = get_image(self.item, (64, 64), color)
+            surface.blit(img, (self.rect.x + 18, self.rect.y + 18))
+            
+        self.draw_progress_bar(surface, COOK_TIME_FRIES, BURNT_TIME_FRIES)
+
+class Kitchen:
+    def __init__(self):
+        self.rect = pygame.Rect(WORLD_WIDTH, 0, KITCHEN_WIDTH, SCREEN_HEIGHT)
+        self.stations = [
+            BurgerStation(WORLD_WIDTH + 50, 100, "Grill_1"),
+            BurgerStation(WORLD_WIDTH + 170, 100, "Grill_2"),
+            FryerStation(WORLD_WIDTH + 50, 250, "Fryer_1")
+        ]
+        self._dragged_item = None
+        self.drop_animations = []
+        self.pickup_animations = []
+        self.floating_texts = []
+        self.drag_offset = (0, 0)
+        
+        self.meat_stock = 10
+        self.potato_stock = 10
+        self.max_stock = 15
+        self.restock_timer = 0
+        self.restock_interval = 300
+        self.delivery_available = False
+
+    @property
+    def dragged_item(self):
+        return self._dragged_item
+
+    @dragged_item.setter
+    def dragged_item(self, value):
+        if getattr(self, '_dragged_item', None) is not None and value is None:
+            mx, my = pygame.mouse.get_pos()
+            self.drop_animations.append({
+                'pos': (mx, my),
+                'item': self._dragged_item,
+                'timer': 15,
+                'max_timer': 15
+            })
+        self._dragged_item = value
+
+    def handle_event(self, event):
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1:
+                mx, my = event.pos
+                
+                if self.delivery_available:
+                    dist = math.hypot(mx - (WORLD_WIDTH - 100), my - 100)
+                    if dist <= 40:
+                        self.meat_stock = min(self.max_stock, self.meat_stock + 5)
+                        self.potato_stock = min(self.max_stock, self.potato_stock + 5)
+                        self.delivery_available = False
+                        self.floating_texts.append({"text": "+5 Restock!", "pos": [mx - 30, my - 20], "timer": 45})
+                        return
+
+                if self.rect.collidepoint(mx, my):
+                    if my > 500:
+                        if mx < WORLD_WIDTH + 200:
+                            if self.meat_stock > 0:
+                                self.dragged_item = "raw_meat"
+                                self.meat_stock -= 1
+                        else:
+                            if self.potato_stock > 0:
+                                self.dragged_item = "raw_potato"
+                                self.potato_stock -= 1
+                        return
+
+                    for station in self.stations:
+                        if station.rect.collidepoint(mx, my) and station.state in ["DONE", "BURNT"]:
+                            self.dragged_item = station.item
+                            station.item = None
+                            station.state = "EMPTY"
+                            station.cook_timer = 0
+                            self.pickup_animations.append({
+                                'pos': (station.rect.centerx, station.rect.centery),
+                                'timer': 20,
+                                'max_timer': 20
+                            })
+                            return
+
+    def update(self):
+        if not self.delivery_available:
+            self.restock_timer += 1
+            if self.restock_timer >= self.restock_interval:
+                self.restock_timer = 0
+                self.delivery_available = True
+
+        for station in self.stations:
+            station.update()
+            
+        for anim in self.drop_animations[:]:
+            anim['timer'] -= 1
+            if anim['timer'] <= 0:
+                self.drop_animations.remove(anim)
+
+        for anim in self.pickup_animations[:]:
+            anim['timer'] -= 1
+            if anim['timer'] <= 0:
+                self.pickup_animations.remove(anim)
+
+        for ft in self.floating_texts[:]:
+            ft['timer'] -= 1
+            ft['pos'][1] -= 1
+            if ft['timer'] <= 0:
+                self.floating_texts.remove(ft)
+
+        if self.dragged_item and not pygame.mouse.get_pressed()[0]:
+            mx, my = pygame.mouse.get_pos()
+            dropped = False
+            for station in self.stations:
+                if station.rect.collidepoint(mx, my) and station.state == "EMPTY":
+                    if isinstance(station, BurgerStation) and self.dragged_item == "raw_meat":
+                        station.item = "raw_meat"
+                        station.state = "COOKING"
+                        dropped = True
+                        self.floating_texts.append({"text": "Sizzle!", "pos": [station.rect.centerx - 30, station.rect.top], "timer": 30})
+                    elif isinstance(station, FryerStation) and self.dragged_item == "raw_potato":
+                        station.item = "raw_potato"
+                        station.state = "COOKING"
+                        dropped = True
+                        self.floating_texts.append({"text": "Sizzle!", "pos": [station.rect.centerx - 30, station.rect.top], "timer": 30})
+            
+            if dropped or mx >= WORLD_WIDTH:
+                self.dragged_item = None
+
+    def draw(self, surface):
+        pygame.draw.rect(surface, (40, 40, 40), self.rect)
+        pygame.draw.line(surface, BLACK, (WORLD_WIDTH, 0), (WORLD_WIDTH, SCREEN_HEIGHT), 5)
+        
+        font = get_font(32)
+        title = font.render("KITCHEN", True, WHITE)
+        surface.blit(title, (WORLD_WIDTH + 150, 20))
+
+        for station in self.stations:
+            station.draw(surface, self.meat_stock, self.potato_stock)
+
+        pygame.draw.rect(surface, BLUE, (WORLD_WIDTH + 50, 500, 100, 100))
+        pygame.draw.rect(surface, YELLOW, (WORLD_WIDTH + 200, 500, 100, 100))
+        font_small = get_font(16)
+        
+        meat_color = RED if self.meat_stock == 0 else WHITE
+        potato_color = RED if self.potato_stock == 0 else WHITE
+        
+        surface.blit(font_small.render(f"Meat: {self.meat_stock}", True, meat_color), (WORLD_WIDTH + 65, 610))
+        surface.blit(font_small.render(f"Potato: {self.potato_stock}", True, potato_color), (WORLD_WIDTH + 215, 610))
+
+        bar_w = 100
+        bar_h = 5
+        fill_w = int(bar_w * (self.restock_timer / self.restock_interval))
+        
+        if self.meat_stock < self.max_stock:
+            pygame.draw.rect(surface, DARK_GRAY, (WORLD_WIDTH + 50, 490, bar_w, bar_h))
+            pygame.draw.rect(surface, GREEN, (WORLD_WIDTH + 50, 490, fill_w, bar_h))
+            
+        if self.potato_stock < self.max_stock:
+            pygame.draw.rect(surface, DARK_GRAY, (WORLD_WIDTH + 200, 490, bar_w, bar_h))
+            pygame.draw.rect(surface, GREEN, (WORLD_WIDTH + 200, 490, fill_w, bar_h))
+
+        if self.delivery_available:
+            del_x, del_y = WORLD_WIDTH - 100, 100
+            pulse = abs(math.sin(pygame.time.get_ticks() / 200.0)) * 10
+            pygame.draw.circle(surface, GREEN, (del_x, del_y), int(45 + pulse), 3)
+            
+            font_small = get_font(16)
+            txt = font_small.render("RESTOCK!", True, GREEN)
+            txt_rect = txt.get_rect(center=(del_x, del_y - 50))
+            
+            bg_rect = txt_rect.copy()
+            bg_rect.inflate_ip(8, 4)
+            pygame.draw.rect(surface, BLACK, bg_rect)
+            surface.blit(txt, txt_rect)
+
+        if self.dragged_item:
+            mx, my = pygame.mouse.get_pos()
+            color = ITEM_COLORS.get(self.dragged_item, WHITE)
+            img = get_image(self.dragged_item, (64, 64), color).copy()
+            img.set_alpha(150)
+            img_rect = img.get_rect(center=(mx, my))
+            surface.blit(img, img_rect)
+            
+            font_tiny = get_font(12)
+            display_name = self.dragged_item.replace("_", " ").title()
+            name_txt = font_tiny.render(display_name, True, WHITE)
+            txt_rect = name_txt.get_rect(center=(mx, my + 45))
+            
+            bg_rect = txt_rect.copy()
+            bg_rect.inflate_ip(6, 4)
+            pygame.draw.rect(surface, BLACK, bg_rect)
+            surface.blit(name_txt, txt_rect)
+
+        for anim in self.pickup_animations:
+            progress = 1.0 - (anim['timer'] / anim['max_timer'])
+            alpha = max(0, int(255 * (1.0 - progress)))
+            radius = int(10 + progress * 30)
+            
+            sparkle_surf = pygame.Surface((radius*2, radius*2), pygame.SRCALPHA)
+            pygame.draw.circle(sparkle_surf, (255, 255, 255, alpha), (radius, radius), radius, max(1, int(4 * (1.0 - progress))))
+            
+            for angle in [0, 45, 90, 135, 180, 225, 270, 315]:
+                rad = math.radians(angle + progress * 45)
+                start_x = radius + math.cos(rad) * (radius * 0.4)
+                start_y = radius + math.sin(rad) * (radius * 0.4)
+                end_x = radius + math.cos(rad) * radius
+                end_y = radius + math.sin(rad) * radius
+                pygame.draw.line(sparkle_surf, (255, 255, 0, alpha), (start_x, start_y), (end_x, end_y), 2)
+                
+            surface.blit(sparkle_surf, (anim['pos'][0] - radius, anim['pos'][1] - radius))
+
+        for anim in self.drop_animations:
+            color = ITEM_COLORS.get(anim['item'], WHITE)
+            img = get_image(anim['item'], (64, 64), color)
+            progress = 1.0 - (anim['timer'] / anim['max_timer'])
+            scale = 1.0 + progress * 0.5
+            alpha = int(255 * (1.0 - progress))
+            
+            new_size = (int(64 * scale), int(64 * scale))
+            scaled_img = pygame.transform.scale(img, new_size)
+            scaled_img.set_alpha(alpha)
+            
+            img_rect = scaled_img.get_rect(center=anim['pos'])
+            surface.blit(scaled_img, img_rect)
+
+        for ft in self.floating_texts:
+            txt_surface = get_font(16).render(ft['text'], True, YELLOW)
+            txt_surface.set_alpha(min(255, max(0, ft['timer'] * 8)))
+            surface.blit(txt_surface, ft['pos'])
+-e 
+
+--- ARCHIVO: ./main.py ---
+import pygame
+import sys
+from settings import *
+from world import World
+from kitchen import Kitchen
+from customer import Customer
+from hud import HUD
+
+class Game:
+    def __init__(self):
+        pygame.init()
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        pygame.display.set_caption("Restaurant Tycoon - Split Screen")
+        self.clock = pygame.time.Clock()
+        
+        self.world = World()
+        self.kitchen = Kitchen()
+        self.hud = HUD()
+        self.customers = []
+        
+        self.money = 0
+        self.combo_level = 0
+        self.combo_timer = 0
+        self.max_combo_timer = 600
+
+    def _try_interact(self):
+        zone = self.world.get_active_zone()
+        if not zone: return
+
+        if "Table" in zone.name:
+            for cust in self.customers:
+                if cust.target.name == zone.name and cust.state == CUST_WAITING_ORDER:
+                    if self.world.held_item == cust.order:
+                        base_tip = 10
+                        multiplier = 1.0 + (self.combo_level * 0.10)
+                        total_earned = int(base_tip * multiplier)
+                        
+                        self.money += total_earned
+                        self.combo_level += 1
+                        self.combo_timer = self.max_combo_timer
+                        
+                        self.hud.add_message(f"Perfect! +${total_earned}")
+                        self.world.held_item = None
+                        cust.state = CUST_EATING
+                    elif self.world.held_item:
+                        self.combo_level = 0
+                        self.hud.add_message("Wrong Order!")
+                        
+        elif zone.name == "Delivery":
+            if self.kitchen.dragged_item:
+                self.world.held_item = self.kitchen.dragged_item
+                self.kitchen.dragged_item = None
+                
+        elif zone.name == "Sink":
+            if self.world.held_item:
+                self.world.held_item = None
+                self.hud.add_message("Item trashed")
+
+    def run(self):
+        running = True
+        spawn_timer = 0
+
+        while running:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+                
+                self.kitchen.handle_event(event)
+
+                if event.type == pygame.KEYDOWN:
+                    if event.key in [pygame.K_e, pygame.K_SPACE]:
+                        self._try_interact()
+            
+            if pygame.mouse.get_pressed()[0] == False and self.kitchen.dragged_item:
+                mx, my = pygame.mouse.get_pos()
+                if mx < WORLD_WIDTH:
+                    self.world.held_item = self.kitchen.dragged_item
+                    self.kitchen.dragged_item = None
+
+            keys = pygame.key.get_pressed()
+            self.world.update(keys)
+            self.kitchen.update()
+
+            if self.combo_timer > 0:
+                self.combo_timer -= 1
+            else:
+                self.combo_level = 0
+
+            spawn_timer += 1
+            if spawn_timer > 300 and len(self.customers) < 2:
+                tables = [z for z in self.world.zones if "Table" in z.name]
+                occupied = [c.target for c in self.customers]
+                free_tables = [t for t in tables if t not in occupied]
+                if free_tables:
+                    self.customers.append(Customer(free_tables[0]))
+                spawn_timer = 0
+
+            for cust in self.customers[:]:
+                busyness = len(self.customers)
+                alive = cust.update(busyness)
+                if not alive:
+                    self.customers.remove(cust)
+                elif cust.state == CUST_LEAVING and cust.patience <= 0 and cust.x > 0:
+                    if self.combo_level > 0:
+                        self.combo_level = 0
+                        self.hud.add_message("Combo Lost!")
+
+            self.screen.fill(BLACK)
+            
+            self.world.draw(self.screen)
+            for cust in self.customers:
+                cust.draw(self.screen)
+                
+            self.kitchen.draw(self.screen)
+            self.hud.draw(self.screen, self.money, self.combo_level, self.combo_timer)
+
+            pygame.display.flip()
+            self.clock.tick(FPS)
+
+        pygame.quit()
+        sys.exit()
+
+if __name__ == "__main__":
+    game = Game()
+    game.run()
+-e 
+
+--- ARCHIVO: ./world.py ---
+import pygame
+import math
+from settings import *
+from asset_mgr import get_image
+
+ITEM_COLORS = {
+    "raw_meat": RED,
+    "cooked_meat": BROWN,
+    "burnt_meat": BLACK,
+    "raw_potato": YELLOW,
+    "cooked_fries": ORANGE,
+    "burnt_fries": BLACK
+}
+
+class InteractionZone:
+    def __init__(self, x, y, radius, name, color=BLUE):
+        self.x = x
+        self.y = y
+        self.radius = radius
+        self.name = name
+        self.color = color
+
+    def draw(self, surface):
+        pygame.draw.circle(surface, self.color, (self.x, self.y), self.radius, 2)
+        icon = get_image(f"zone_{self.name}", (32, 32), self.color)
+        surface.blit(icon, (self.x - 16, self.y - 16))
+
+class World:
+    def __init__(self):
+        self.player_x = WORLD_WIDTH // 2
+        self.player_y = SCREEN_HEIGHT // 2
+        self.player_speed = 5
+        self.player_radius = 20
+        self.held_item = None
+        
+        self.zones = [
+            InteractionZone(100, 100, 40, "Table_1", GREEN),
+            InteractionZone(100, 300, 40, "Table_2", GREEN),
+            InteractionZone(WORLD_WIDTH - 100, 100, 40, "Delivery", YELLOW),
+            InteractionZone(WORLD_WIDTH - 100, 300, 40, "Pantry", ORANGE),
+            InteractionZone(WORLD_WIDTH // 2, SCREEN_HEIGHT - 100, 40, "Sink", BLUE)
+        ]
+
+    def update(self, keys):
+        if keys[pygame.K_w] or keys[pygame.K_UP]: self.player_y -= self.player_speed
+        if keys[pygame.K_s] or keys[pygame.K_DOWN]: self.player_y += self.player_speed
+        if keys[pygame.K_a] or keys[pygame.K_LEFT]: self.player_x -= self.player_speed
+        if keys[pygame.K_d] or keys[pygame.K_RIGHT]: self.player_x += self.player_speed
+
+        self.player_x = max(self.player_radius, min(WORLD_WIDTH - self.player_radius, self.player_x))
+        self.player_y = max(self.player_radius, min(SCREEN_HEIGHT - self.player_radius, self.player_y))
+
+    def get_active_zone(self):
+        for zone in self.zones:
+            dist = math.hypot(self.player_x - zone.x, self.player_y - zone.y)
+            if dist < self.player_radius + zone.radius:
+                return zone
+        return None
+
+    def draw(self, surface):
+        surface.fill(GRAY, (0, 0, WORLD_WIDTH, SCREEN_HEIGHT))
+        
+        for zone in self.zones:
+            zone.draw(surface)
+            
+        player_img = get_image("player", (self.player_radius*2, self.player_radius*2), RED)
+        surface.blit(player_img, (self.player_x - self.player_radius, self.player_y - self.player_radius))
+        
+        if self.held_item:
+            color = ITEM_COLORS.get(self.held_item, WHITE)
+            item_img = get_image(self.held_item, (24, 24), color)
+            surface.blit(item_img, (self.player_x + 10, self.player_y - 20))
+-e 
+

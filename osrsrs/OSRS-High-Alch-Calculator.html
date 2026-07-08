@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OSRS Alch Pro</title>
+<meta name="description" content="OSRS High Alchemy profit calculator with live Grand Exchange prices, market analysis, and trading tools">
+<meta name="theme-color" content="#08080B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alch Pro">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#08080B;--bg2:#0D0D12;--surface:#131318;--card:#1A1A22;--card-h:#22222C;--card-a:#282834;
+  --gold:#C9A84C;--gold-b:#E8C84A;--gold-d:rgba(201,168,76,.1);--gold-bd:rgba(201,168,76,.22);--gold-glow:rgba(201,168,76,.06);
+  --txt:#E2DED4;--txt2:#9E9788;--txt3:#5E5A50;
+  --grn:#34D399;--grn-d:rgba(52,211,153,.1);--red:#FB7185;--red-d:rgba(251,113,133,.1);--yel:#FBBF24;--yel-d:rgba(251,191,36,.1);
+  --bd:#1F1F28;--bd2:#2A2A35;
+  --r:12px;--rs:7px;--rxs:4px;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+input,select{font-family:inherit;-webkit-tap-highlight-color:transparent}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+
+/* ══════ HEADER ══════ */
+.hdr{background:var(--surface);border-bottom:1px solid var(--bd);padding:10px 16px;flex-shrink:0;z-index:50;position:relative}
+.hdr::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold-bd),transparent)}
+.hdr-in{max-width:1000px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.hdr-l{display:flex;align-items:center;gap:10px;cursor:pointer}
+.hdr-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#7A5B1A);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 12px rgba(201,168,76,.2);flex-shrink:0;cursor:pointer}
+.hdr-t h1{color:var(--gold-b);font-size:16px;font-weight:800;letter-spacing:-.3px}
+.hdr-t p{color:var(--txt3);font-size:9px;letter-spacing:.8px;text-transform:uppercase;margin-top:1px}
+.hdr-r{display:flex;gap:2px}
+.hbtn{width:34px;height:34px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;color:var(--gold);transition:background .15s}
+.hbtn:hover{background:var(--gold-d)}
+.hbtn.on svg{animation:spin 1s linear infinite}
+
+
+
+.sbar{max-width:1000px;margin:10px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0}
+.sc{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:10px 14px;display:flex;align-items:center;gap:10px;flex:1;min-width:180px}
+.sc-nr{width:30px;height:30px;border-radius:7px;background:var(--bg);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.sc-nr img{width:24px;height:24px;image-rendering:pixelated}
+.sc-lab{font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px}
+.sc-val{font-size:16px;font-weight:700;color:var(--gold-b);margin-top:1px;font-variant-numeric:tabular-nums}
+.sc-ref{display:flex;flex-direction:column;gap:2px;justify-content:center}
+.sc-ref-row{display:flex;align-items:center;gap:6px;margin-top:2px}
+.sc-ref select{height:24px;padding:0 6px;background:var(--bg);color:var(--txt);border:1px solid var(--bd);border-radius:var(--rs);font-size:10px;outline:none;cursor:pointer;flex:1;max-width:100px}
+.sc-ref select:focus{border-color:var(--gold)}
+.rnow{height:24px;padding:0 8px;background:var(--gold-d);border:1px solid var(--gold-bd);border-radius:var(--rs);font-size:9.5px;color:var(--gold);display:flex;align-items:center;gap:4px;white-space:nowrap;transition:all .15s}
+.rnow:hover{background:rgba(201,168,76,.18)}
+.rnow:active{transform:scale(.95)}
+.rnow.on{background:rgba(201,168,76,.28);font-weight:700}
+.cdtx{font-size:10px;color:var(--txt3);font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+.cdtx.go{color:var(--gold);animation:pulse 1s infinite}
+.lup{font-size:9px;color:var(--txt3);font-variant-numeric:tabular-nums}
+.lup.ok{color:var(--grn);transition:color .3s}
+
+/* ══════ TABS ══════ */
+.tbar{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--bd);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.tbar::before{content:'';position:absolute;top:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold-bd),transparent)}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 7px;color:var(--txt3);transition:color .2s;font-size:9px;font-weight:500;position:relative;letter-spacing:.2px}
+.tb svg{width:20px;height:20px;transition:all .2s}
+.tb.on{color:var(--gold)}
+.tb.on svg{filter:drop-shadow(0 0 6px rgba(201,168,76,.3))}
+.tb.on::before{content:'';position:absolute;top:-1px;left:20%;right:20%;height:2px;background:var(--gold);border-radius:0 0 3px 3px}
+.tbdg{position:absolute;top:3px;right:calc(50% - 20px);min-width:15px;height:15px;border-radius:8px;background:var(--gold);color:#000;font-size:8px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 4px}
+
+/* ══════ SCROLL ══════ */
+.mscr{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:62px;-webkit-overflow-scrolling:touch}
+.tc{display:none;max-width:1000px;margin:0 auto;padding:0 16px}
+.tc.on{display:block;animation:fadeUp .25s ease}
+
+/* ══════ SEARCH / CONTROLS ══════ */
+.crow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.pgrp{display:flex;border:1px solid var(--gold-bd);border-radius:var(--rs);overflow:hidden;flex-shrink:0}
+.pb{font-size:10px;height:30px;padding:0 10px;color:var(--gold);background:transparent;transition:all .15s;border-right:1px solid var(--gold-bd);white-space:nowrap;font-weight:500}
+.pb:last-child{border-right:none}.pb:hover{background:var(--gold-d)}.pb.on{background:rgba(201,168,76,.28);font-weight:700}
+.sw{flex:1;min-width:0;position:relative}
+.sw .si{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--txt3);pointer-events:none}
+.sw input{width:100%;height:34px;padding:0 32px 0 30px;background:var(--card);color:var(--txt);border:1px solid var(--bd);border-radius:var(--rs);font-size:12px;outline:none;transition:border-color .2s}
+.sw input::placeholder{color:var(--txt3)}.sw input:focus{border-color:var(--gold)}
+.xbtn{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;display:none;align-items:center;justify-content:center;color:var(--txt3);transition:all .15s}
+.xbtn:hover{background:var(--gold-d);color:var(--gold)}.xbtn.vis{display:flex}
+.spn{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:14px;height:14px;animation:spin .8s linear infinite;color:var(--gold);display:none}
+.spn.go{display:block}
+
+/* ══════ SORT BAR ══════ */
+.srt-bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px}
+.sb{font-size:10px;height:26px;padding:0 9px;border-radius:var(--rxs);border:1px solid var(--bd);color:var(--txt3);background:transparent;transition:all .15s;display:flex;align-items:center;gap:3px;font-weight:500}
+.sb:hover{border-color:var(--gold-bd);color:var(--gold)}
+.sb.on{background:var(--gold-d);border-color:var(--gold-bd);color:var(--gold);font-weight:600}
+.sb .sa{font-size:9px}
+.fc{font-size:10px;color:var(--txt3);margin-left:auto;font-variant-numeric:tabular-nums}
+
+/* ══════ RECO SECTION ══════ */
+.rsec{margin-bottom:14px}
+.rhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:6px}
+.rtit{font-size:13px;font-weight:700;color:var(--gold-b);display:flex;align-items:center;gap:6px}
+.rtit svg{width:15px;height:15px;color:var(--gold)}
+.racts{display:flex;align-items:center;gap:5px}
+.rref{height:24px;padding:0 7px;background:var(--gold-d);border:1px solid var(--gold-bd);border-radius:var(--rs);font-size:9px;color:var(--gold);display:flex;align-items:center;gap:3px;white-space:nowrap;transition:all .15s}
+.rref:hover{background:rgba(201,168,76,.2)}
+.rref.on svg{animation:spin 1s linear infinite}
+.rtmr{font-size:9px;color:var(--txt3);font-variant-numeric:tabular-nums}
+
+/* Reco Filters */
+.rfrow{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.rfi{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--txt2)}
+.rfi input{width:70px;height:26px;padding:0 6px;background:var(--bg);color:var(--txt);border:1px solid var(--bd);border-radius:var(--rxs);font-size:10px;outline:none;text-align:right}
+.rfi input:focus{border-color:var(--gold)}
+.rfi label{white-space:nowrap}
+
+/* Reco Pagination */
+.rpag{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:8px}
+.rpbtn{height:28px;min-width:28px;padding:0 8px;border-radius:var(--rxs);border:1px solid var(--bd);color:var(--txt2);font-size:10px;font-weight:500;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.rpbtn:hover:not(:disabled){border-color:var(--gold-bd);color:var(--gold)}
+.rpbtn.on{background:var(--gold-d);border-color:var(--gold-bd);color:var(--gold);font-weight:700}
+.rpbtn:disabled{opacity:.3;cursor:default}
+.rpinfo{font-size:10px;color:var(--txt3);margin:0 6px;font-variant-numeric:tabular-nums}
+
+/* ══════ ITEM CARDS ══════ */
+.ic{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px;margin-bottom:5px;transition:all .15s;display:flex;gap:10px;align-items:flex-start;cursor:pointer;border-left:3px solid transparent}
+.ic:hover{background:var(--card-h);border-color:var(--bd2);border-left-color:var(--gold)}
+.ic.rec{border-left-color:var(--gold);background:var(--card-h)}
+.ic-ico{width:40px;height:40px;border-radius:8px;background:var(--bg);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.ic-ico img{width:32px;height:32px;image-rendering:pixelated}
+.ic-ico .ph{font-size:18px;color:var(--txt3)}
+.ic-inf{flex:1;min-width:0}
+.ic-nm{font-size:12px;font-weight:600;color:var(--txt);display:flex;align-items:center;gap:4px;flex-wrap:wrap;line-height:1.3}
+.bdg{font-size:8px;padding:1px 5px;border-radius:3px;font-weight:600;letter-spacing:.3px}
+.bdg-p2{border:1px solid rgba(168,85,247,.35);color:#c084fc}
+.bdg-f2{border:1px solid rgba(52,211,153,.3);color:var(--grn)}
+.bdg-lq{font-size:7px;padding:1px 4px;border-radius:3px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.lq-h{background:var(--grn-d);color:var(--grn)}.lq-m{background:var(--yel-d);color:var(--yel)}.lq-l{background:var(--red-d);color:var(--red)}
+.ic-lim{font-size:9px;color:var(--txt3)}
+.ic-pr{margin-top:3px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:10px;font-variant-numeric:tabular-nums}
+.ic-pl{color:var(--txt2)}.ic-pv{color:var(--txt)}.ic-pa{color:var(--gold-b)}
+.ic-vol{margin-top:2px;font-size:9px;color:var(--txt3);display:flex;flex-wrap:wrap;gap:6px 14px;line-height:1.3;font-variant-numeric:tabular-nums}
+.vh{color:var(--grn)}.vl{color:var(--red)}.vz{color:#3A3630}
+.ic-prof{text-align:right;flex-shrink:0;min-width:85px}
+.ic-prow{display:flex;align-items:center;justify-content:flex-end;gap:3px}
+.ic-pam{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.pp{color:var(--grn)}.pn{color:var(--red)}.pz{color:var(--yel)}
+.ic-gxp{font-size:8px;color:var(--txt3);margin-top:1px;font-variant-numeric:tabular-nums}
+.ic-trd{width:13px;height:13px;flex-shrink:0}
+.ic-rk{font-size:8px;color:var(--gold);background:var(--gold-d);border-radius:3px;padding:1px 5px;font-weight:800;flex-shrink:0;font-variant-numeric:tabular-nums}
+
+/* ══════ EMPTY / MSG ══════ */
+.emt{padding:50px 20px;text-align:center}
+.emt-i{width:52px;height:52px;border-radius:50%;margin:0 auto 14px;border:2px dashed var(--gold-bd);background:var(--gold-glow);display:flex;align-items:center;justify-content:center}
+.emt-i svg{width:22px;height:22px;color:rgba(201,168,76,.4)}
+.emt-t{font-size:15px;font-weight:600;color:var(--txt2);margin-bottom:4px}
+.emt-s{font-size:11px;color:var(--txt3);margin-bottom:16px}
+.sugs{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.sg{font-size:10px;height:28px;padding:0 10px;border-radius:var(--rs);border:1px solid var(--bd);color:var(--gold);background:transparent;transition:all .2s}
+.sg:hover{background:var(--gold-d);border-color:var(--gold-bd)}
+.skel{height:72px;border-radius:var(--r);margin-bottom:5px;background:linear-gradient(90deg,var(--card) 25%,var(--card-h) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.mgi{background:var(--card);border-radius:var(--r);padding:18px;text-align:center}
+.mgi.er{border:1px solid rgba(251,113,133,.25);color:var(--red)}
+.mgi.nr{border:1px solid var(--bd);color:var(--txt2)}
+.bdg-roi{font-size:9.5px;padding:2px 6px;border-radius:4px;font-weight:700}
+.bdg-roi.pp{background:rgba(74,222,128,.15);color:var(--grn)}
+.bdg-roi.pn{background:rgba(251,113,133,.15);color:var(--red)}
+
+
+
+/* ══════ DETAIL OVERLAY ══════ */
+.dov{position:fixed;inset:0;background:var(--bg);z-index:200;display:none;flex-direction:column;overflow:hidden}
+.dov.open{display:flex}
+.dhdr{background:var(--surface);border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.dback{width:34px;height:34px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;color:var(--gold);transition:background .15s}
+.dback:hover{background:var(--gold-d)}
+.dta{flex:1;min-width:0}
+.dta h2{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dta p{font-size:10px;color:var(--txt3);margin-top:1px}
+.dacts{display:flex;gap:4px}
+.dact{width:34px;height:34px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;color:var(--txt3);transition:all .15s}
+.dact:hover{background:var(--gold-d);color:var(--gold)}
+.dact.fav.on{color:var(--gold)}
+.dscr{flex:1;overflow-y:auto;padding:12px 16px 24px;max-width:1000px;margin:0 auto;width:100%}
+
+/* Detail Sections */
+.dhero{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.dico{width:60px;height:60px;border-radius:14px;background:var(--card);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.dico img{width:48px;height:48px;image-rendering:pixelated}
+.dst{flex:1}
+.dst .dprof{font-size:24px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.dsg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.dsbox{background:var(--card);border-radius:var(--rs);padding:8px 10px}
+.dsbox .dsl{font-size:8px;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px}
+.dsbox .dsv{font-size:13px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+
+.stit{font-size:11px;font-weight:700;color:var(--gold-b);margin:14px 0 6px;display:flex;align-items:center;gap:5px;text-transform:uppercase;letter-spacing:.5px}
+.stit svg{width:14px;height:14px;color:var(--gold)}
+.stit::after{content:'';flex:1;height:1px;background:var(--bd);margin-left:8px}
+
+/* Metrics Grid */
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mc{background:var(--card);border:1px solid var(--bd);border-radius:var(--rs);padding:8px 6px;text-align:center}
+.mc .mcl{font-size:7px;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px}
+.mc .mcv{font-size:13px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.mcv.u{color:var(--grn)}.mcv.d{color:var(--red)}.mcv.n{color:var(--yel)}
+.mc .mcs{font-size:7px;color:var(--txt3);margin-top:1px}
+
+/* Charts */
+.csec{margin-bottom:4px}
+.ccon{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:8px;margin-top:2px}
+.ccon canvas{width:100%;height:150px;display:block}
+.cleg{display:flex;gap:14px;margin-top:5px;font-size:9px;color:var(--txt3)}
+.cleg span{display:flex;align-items:center;gap:4px}
+.cleg .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* Prediction */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:4px}
+.pc{background:var(--card);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 6px;text-align:center}
+.pc .pcl{font-size:7px;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px}
+.pc .pcv{font-size:16px;font-weight:800;color:var(--gold-b);margin-top:3px;font-variant-numeric:tabular-nums}
+.pc .pcs{font-size:7px;color:var(--txt3);margin-top:2px}
+
+/* Profit Calc */
+.prcsec{margin-top:2px}
+.prcrow{display:flex;gap:6px;align-items:center;margin-top:6px}
+.prcrow label{font-size:10px;color:var(--txt2);white-space:nowrap}
+.prcrow input{width:80px;height:30px;padding:0 8px;background:var(--bg);color:var(--txt);border:1px solid var(--bd);border-radius:var(--rs);font-size:12px;outline:none;text-align:right;font-variant-numeric:tabular-nums}
+.prcrow input:focus{border-color:var(--gold)}
+.prcresult{background:var(--card);border:1px solid var(--bd);border-radius:var(--rs);padding:8px 10px;margin-top:6px;font-size:11px;color:var(--txt2);line-height:1.6;font-variant-numeric:tabular-nums}
+.prcresult b{color:var(--txt)}
+
+/* Heatmap (item) */
+.hgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:4px}
+.hcell{aspect-ratio:1.1;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .1s}
+.hcell:hover{transform:scale(1.08);z-index:1}
+.hcell .hn{font-size:8px;font-weight:600}
+.hcell .hv{font-size:7px;font-weight:600}
+.hsum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.hsc{background:var(--card);border-radius:var(--rs);padding:6px 8px;text-align:center}
+.hsc .hsl{font-size:8px;color:var(--txt3);text-transform:uppercase}
+.hsc .hsv{font-size:11px;font-weight:600;margin-top:1px}
+.hsv.best{color:var(--grn)}.hsv.worst{color:var(--red)}
+
+/* ══════ MARKET TAB ══════ */
+.mhdr{margin-bottom:14px}
+.mhdr h2{font-size:18px;font-weight:800;color:var(--gold-b)}
+.mhdr p{font-size:11px;color:var(--txt2);margin-top:3px;line-height:1.4}
+.ghsec{margin-bottom:14px}
+.ccon .ghgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.ghcell{aspect-ratio:1.3;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default;transition:transform .1s;position:relative}
+.ghcell:hover{transform:scale(1.06);z-index:1}
+.ghcell span{font-size:10px;font-weight:600}
+.ghcell .gv{font-size:7px;font-weight:400;margin-top:1px}
+.mstrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.mstc{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px}
+.mstc .mstl{font-size:8px;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px}
+.mstc .mstv{font-size:18px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.mstc .msts{font-size:9px;color:var(--txt3);margin-top:2px}
+
+/* ══════ WATCHLIST ══════ */
+.wlhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.wlhdr h2{font-size:18px;font-weight:800;color:var(--gold-b)}
+.wltot{font-size:11px;color:var(--txt2);font-variant-numeric:tabular-nums}
+.wle{text-align:center;padding:40px 20px;color:var(--txt3);font-size:12px}
+
+/* ══════ GUIDE TAB ══════ */
+.guide-sec{padding-bottom:20px}
+.guide-sec h2{font-size:18px;font-weight:800;color:var(--gold-b);margin-bottom:4px}
+.guide-sec>.sub{font-size:11px;color:var(--txt2);margin-bottom:16px;line-height:1.5}
+.gcard{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;margin-bottom:8px;border-left:3px solid var(--gold)}
+.gcard h3{font-size:13px;font-weight:700;color:var(--gold-b);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.gcard h3 span{font-size:16px}
+.gcard p,.gcard li{font-size:11px;color:var(--txt2);line-height:1.6}
+.gcard ul{padding-left:16px;margin-top:4px}
+.gcard li{margin-bottom:3px}
+.gcard .tag{display:inline-block;font-size:8px;padding:2px 6px;border-radius:3px;background:var(--gold-d);color:var(--gold);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-right:4px}
+.gcard .tip{margin-top:8px;padding:8px 10px;background:var(--gold-glow);border-radius:var(--rs);font-size:10px;color:var(--gold);line-height:1.5}
+
+/* ══════ TOAST ══════ */
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card-a);border:1px solid var(--gold-bd);color:var(--gold-b);padding:8px 16px;border-radius:var(--r);font-size:11px;font-weight:600;z-index:999;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ══════ LOADING ══════ */
+.ldbar{position:fixed;top:0;left:0;right:0;height:2px;background:var(--gold);z-index:999;transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.ldbar.go{transform:scaleX(.7);transition:transform 10s linear}
+.ldbar.done{transform:scaleX(1);transition:transform .2s}
+
+/* ══════ RESPONSIVE ══════ */
+@media(min-width:640px){
+  .hdr-t h1{font-size:18px}
+  .sc-val{font-size:18px}
+  .sw input{height:38px;font-size:13px}
+  .ic-ico{width:44px;height:44px}.ic-ico img{width:36px;height:36px}
+  .ic-nm{font-size:13px}.ic-pam{font-size:15px}
+  .ic{padding:12px 14px}
+  .ccon canvas{height:190px}
+  .hgrid,.ghgrid{grid-template-columns:repeat(24,1fr)}
+  .dico{width:68px;height:68px}.dico img{width:54px;height:54px}
+  .mg{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="ldbar" id="ldbar"></div>
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-in">
+    <div class="hdr-l">
+      <div class="hdr-logo">✨</div>
+      <div class="hdr-t"><h1>OSRS Alch Pro</h1><p>Grand Exchange Live</p></div>
+    </div>
+    <div class="hdr-r">
+      <button class="hbtn" id="refreshBtn" title="Actualizar precios">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- STATUS BAR -->
+<div class="sbar">
+  <!-- Runas Base -->
+  <div class="sc" id="scRunes">
+    <div class="sc-nr" id="nrImg"></div>
+    <div style="display:flex;gap:12px">
+      <div>
+        <div class="sc-lab">Nature</div>
+        <div class="sc-val" id="nrPrice" style="font-size:14px">...</div>
+      </div>
+      <div id="firePriceBox" style="display:none">
+        <div class="sc-lab">Fire</div>
+        <div class="sc-val" id="firePrice" style="font-size:14px">...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-refresh -->
+  <div class="sc sc-ref">
+    <div style="flex:1">
+      <div class="sc-lab">Auto-refresh</div>
+      <div class="sc-ref-row">
+        <select id="refInt"><option value="0">Off</option><option value="300">5m</option><option value="900">15m</option><option value="1800" selected>30m</option><option value="3600">60m</option></select>
+        <button class="rnow" id="refNow"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/></svg>Ahora</button>
+        <span class="cdtx" id="cdtx">—</span>
+      </div>
+      <div class="lup" id="lup" style="margin-top:2px">Sin actualizar</div>
+    </div>
+  </div>
+
+  <!-- Configuración Alch -->
+  <div class="sc" id="scConfig">
+    <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+      <div class="sc-lab">Fire Staff</div>
+      <div style="display:flex;align-items:center;margin-top:2px">
+        <button class="rnow" id="staffBtn" style="height:24px;padding:0 12px;font-size:9.5px;width:100%;justify-content:center">Staff: ON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN SCROLL -->
+<div class="mscr" id="mscr">
+
+<!-- TAB: CALC -->
+<div class="tc on" id="tCalc">
+  <div class="crow" style="margin-top:10px;flex-wrap:wrap;gap:8px">
+    <div class="pgrp" id="fgrp"><button class="pb" data-f="all">Todos</button><button class="pb on" data-f="f2p">F2P</button><button class="pb" data-f="p2p">P2P</button></div>
+    <div class="pgrp" id="mgrp"><button class="pb on" data-m="cast">Cast</button><button class="pb" data-m="act">Activo (GP/h)</button><button class="pb" data-m="afk">AFK (4h)</button></div>
+    <div class="sw"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="sInp" placeholder="Buscar items alcheables..." autocomplete="off">
+    <svg class="spn" id="spn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+    <button class="xbtn" id="xBtn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  </div>
+  <div class="srt-bar" id="sortBar" style="display:none">
+    <button class="sb on" data-s="profit">Profit <span class="sa">▼</span></button>
+    <button class="sb" data-s="score">Score <span class="sa"></span></button>
+    <button class="sb" data-s="volume">Volumen <span class="sa"></span></button>
+    <button class="sb" data-s="name">Nombre <span class="sa"></span></button>
+    <button class="sb" data-s="gePrice">GE <span class="sa"></span></button>
+    <button class="sb" data-s="highalch">Alch <span class="sa"></span></button>
+    <span class="fc" id="fcount"></span>
+  </div>
+  <div id="cres"></div>
+
+  <!-- COMPRAS DE EMERGENCIA -->
+  <div class="rsec" id="crashSec" style="margin-top:14px;display:none">
+    <div class="rhdr">
+      <div class="rtit" style="color:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Compras de Emergencia</div>
+      <div class="racts"><span class="rtmr" style="color:var(--txt3)">Descuentos en GE</span></div>
+    </div>
+    <div id="crashRes"></div>
+  </div>
+
+  <div class="rsec" id="rsec" style="display:none">
+    <div class="rhdr">
+      <div class="rtit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Top Deals</div>
+      <div class="racts"><button class="rref" id="rrefBtn"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/></svg>Refresh</button><span class="rtmr" id="rtmr"></span></div>
+    </div>
+    <div class="rfrow" id="rfrow">
+      <div class="rfi"><label>Min Profit:</label><input type="number" id="rfMinP" value="0" min="0"></div>
+      <div class="rfi"><label>Min Vol:</label><input type="number" id="rfMinV" value="0" min="0"></div>
+      <button class="rnow" id="rfApply" style="height:26px;font-size:9px;padding:0 8px;width:80px;justify-content:center">Filtrar</button>
+    </div>
+    <div id="rres"></div>
+    <div class="rpag" id="rpag"></div>
+  </div>
+</div>
+
+<!-- TAB: MARKET -->
+<div class="tc" id="tMarket">
+  <div class="mhdr" style="margin-top:10px"><h2>📊 Análisis de Mercado</h2><p>Patrones de volumen, mejores horas para tradear y tendencias en tiempo real</p></div>
+  <div class="crow" style="margin-bottom:10px"><div class="sw"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="mSrch" placeholder="Buscar item para analizar..." autocomplete="off">
+    <button class="xbtn" id="mClr"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  </div>
+  <div class="ghsec"><div class="stit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Horas de Mercado (UTC)</div>
+    <div class="ccon"><div class="ghgrid" id="ghGrid"></div>
+      <div class="cleg" style="margin-top:8px"><span><span class="dot" style="background:rgba(201,168,76,.15)"></span>Bajo</span><span><span class="dot" style="background:rgba(201,168,76,.35)"></span>Medio</span><span><span class="dot" style="background:rgba(201,168,76,.6)"></span>Alto</span><span><span class="dot" style="background:rgba(201,168,76,.85)"></span>Pico</span></div>
+    </div>
+    <div class="hsum" id="mHsum"></div>
+  </div>
+  <div class="mstrow"><div class="mstc"><div class="mstl">Items alcheables</div><div class="mstv" id="msI">—</div><div class="msts">Con datos de precio</div></div><div class="mstc"><div class="mstl">Volumen total (5m)</div><div class="mstv" id="msV">—</div><div class="msts">Trades recientes</div></div></div>
+  <div style="margin-bottom:14px"><div class="stit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Mayor Actividad Ahora</div><div id="trendR"></div></div>
+</div>
+
+<!-- TAB: WATCHLIST -->
+<div class="tc" id="tWatch">
+  <div class="wlhdr" style="margin-top:10px"><h2>⭐ Favoritos</h2><div class="wltot" id="wlTot"></div></div>
+  <div id="wlR"><div class="wle">Aun no tienes favoritos.<br>Abre el detalle de un item y toca ⭐</div></div>
+</div>
+
+<!-- TAB: GUIDE -->
+<div class="tc" id="tGuide">
+  <div class="guide-sec" style="margin-top:10px">
+    <h2>📖 Guía de Uso</h2>
+    <p class="sub">Todo lo que necesitas saber para aprovechar esta herramienta al máximo. Compártela con tus amigos.</p>
+
+    <div class="gcard"><h3><span>🔮</span> ¿Qué es High Alchemy?</h3>
+      <p>High Alchemy (o "Alch") es un hechizo de Magia en OSRS que convierte items en monedas de oro. Cada cast requiere <b>1 Nature Rune</b> y otorga <b>65 XP de Magia</b>. El valor que recibes es fijo por item (su "Alch Value"), pero el precio en el Grand Exchange fluctúa — ahí es donde entra el profit.</p>
+      <div class="tip">💡 Profit = Valor Alch − Precio GE − Costo Nature Rune (y Fire Runes si el Fire Staff está desactivado)</div>
+    </div>
+
+    <div class="gcard"><h3><span>📈</span> Nuevas Características F2P (Camino a Members)</h3>
+      <p>Diseñada específicamente para facilitar la compra de la Bond en F2P:</p>
+      <ul>
+        <li><b>Bond Tracker:</b> Monitorea el precio en vivo de la Bond y calcula el tiempo restante aproximado de alcheo basándose en el mejor item F2P de liquidez alta del mercado.</li>
+        <li><b>Modo Activo:</b> Ideal para cuando estás alcheando manualmente. Ordena por GP/hora real.</li>
+        <li><b>Modo AFK:</b> Diseñado para cuando dejas ofertas de compra en el GE. Ordena por profit neto máximo por cada ciclo de 4 horas (basado en el límite de compra de cada item).</li>
+        <li><b>Selector de Ticks:</b> Configura el tiempo de tu cast (3 ticks = 1.8s, 4 ticks = 2.4s, 5 ticks = 3.0s) para ajustar con precisión las proyecciones de GP/hora.</li>
+        <li><b>Toggle Fire Staff:</b> Desactívalo para descontar el costo de 5 runas de fuego por cada cast si no estás usando un Staff de Fuego.</li>
+        <li><b>Session Counter (Flotante):</b> Controla tus ganancias reales de la sesión. Abre un item en detalle para definirlo como activo de sesión, presiona Espacio o toca el botón flotante para sumar alchs y ver las estadísticas acumuladas en vivo.</li>
+      </ul>
+    </div>
+
+    <div class="gcard"><h3><span>🔍</span> Calculadora — Buscar y Filtrar</h3>
+      <ul>
+        <li><b>Buscar:</b> Escribe 2+ letras en la barra de búsqueda. Los resultados se actualizan automáticamente. La app inicia en F2P por defecto.</li>
+        <li><b>Filtrar F2P/P2P:</b> Los botones "F2P" y "P2P" filtran items por tipo de cuenta.</li>
+        <li><b>Ordenar:</b> Haz click en cualquier botón de sort (Profit, Score, Volumen, etc.) para ordenar por ese criterio. Click de nuevo para invertir el orden.</li>
+        <li><b>Limpiar:</b> Toca la X para borrar la búsqueda y volver al menú principal.</li>
+      </ul>
+    </div>
+
+    <div class="gcard"><h3><span>⭐</span> Top Deals — Las Mejores Oportunidades</h3>
+      <p>Los Top Deals muestran los items con mejor oportunidad de profit actual. Usan el <b>Trader Score</b>, un algoritmo que combina:</p>
+      <ul>
+        <li><b>Profit dinámico:</b> GP/hora en modo Activo o GP por ciclo en modo AFK.</li>
+        <li><b>Liquidez:</b> Qué tan rápido se compra/vende (volumen reciente). Un item con mucho profit pero sin compradores no sirve.</li>
+        <li><b>Recencia:</b> Cuándo fue la última transacción. Datos más frescos = más confiables.</li>
+      </ul>
+      <p style="margin-top:6px"><span class="tag">Filtros</span> Los Top Deals tienen sus propios filtros: F2P/P2P, profit mínimo y volumen mínimo.</p>
+      <p style="margin-top:4px"><span class="tag">Paginación</span> Navega entre páginas para ver las 60+ mejores oportunidades.</p>
+      <div class="tip">💡 Los badges de liquidez (Alta/Media/Baja) te indican si el item se mueve rápido en el GE.</div>
+    </div>
+
+    <div class="gcard"><h3><span>📊</span> Detalle de Item — Análisis Profundo</h3>
+      <p>Al tocar cualquier item se abre un panel de análisis completo:</p>
+      <ul>
+        <li><b>Métricas de Trader:</b> Liquidez, Spread (diferencia buy/sell), Tendencia (regresión lineal), Volatilidad.</li>
+        <li><b>Gráfico de Precios:</b> Historial del precio de compra y venta cada 5 minutos.</li>
+        <li><b>Gráfico de Volumen:</b> Cuántos trades hubo en cada intervalo.</li>
+        <li><b>Predicción:</b> Estimación de ventas por hora/minuto basada en datos recientes.</li>
+        <li><b>Mejores Horas:</b> Heatmap de actividad horaria con contraste optimizado de lectura.</li>
+      </ul>
+    </div>
+
+    <div class="gcard"><h3><span>🧮</span> Calculadora de Profit (en detalle)</h3>
+      <p>En el detalle de cada item, ingresa la cantidad que quieres alchear y ve:</p>
+      <ul>
+        <li>Costo total, ganancia total (neto de runas y GE), ROI%</li>
+        <li>XP de Magia ganada</li>
+        <li>Cuántos ciclos de buy limit necesitas y profit por ciclo</li>
+      </ul>
+    </div>
+
+    <div class="gcard"><h3><span>🎒</span> Tips de Trader</h3>
+      <ul>
+        <li>No solo mires el profit — revisa la <b>liquidez</b>. Un item con 500 gp de profit pero 0 volumen es peor que uno con 200 gp y alta liquidez.</li>
+        <li>El <b>spread</b> bajo significa que el mercado es eficiente. Spread alto = oportunidad pero también riesgo.</li>
+        <li>Usa el <b>buy limit</b> a tu favor: items con buy limit alto permiten más profit por ciclo de 4h.</li>
+        <li>Revisa las <b>mejores horas</b> en la pestaña Mercado — hay momentos con más liquidez y mejores precios.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</div><!-- end mscr -->
+
+
+
+<!-- DETAIL OVERLAY -->
+<div class="dov" id="dov">
+  <div class="dhdr">
+    <button class="dback" id="dBack"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <div class="dta"><h2 id="dName">—</h2><p id="dSub">—</p></div>
+    <div class="dacts">
+      <button class="dact" id="dShare" title="Copiar resumen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+      <button class="dact fav" id="dFav" title="Favorito"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+    </div>
+  </div>
+  <div class="dscr" id="dScr"><div id="dCon"></div></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="tbar">
+  <button class="tb on" data-t="Calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>Calc</span></button>
+  <button class="tb" data-t="Market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Mercado</span></button>
+  <button class="tb" data-t="Watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>Favoritos</span><span class="tbdg" id="wlBdg">0</span></button>
+  <button class="tb" data-t="Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Guía</span></button>
+</div>
+
+<script>
+(function(){
+'use strict';
+var GE='https://prices.runescape.wiki/api/v1/osrs',UA='OSRS-AlchPro/5.0';
+
+// ═══ STATE ═══
+var mapping=null,prices=null,fiveMin=null,naturePrice=null,firePrice=null;
+var results=[],recoAllItems=[],recoFilteredItems=[],recoCrashes=[],trendingItems=[];
+var currentQuery='',filterMode='f2p'; // Default F2P
+var calcMode=localStorage.getItem('osrs_calc_mode')||'cast'; // cast vs act vs afk
+var fireStaffOn=localStorage.getItem('osrs_fire_staff')!=='false'; // Default true
+var castTicks=5; // Fijo a 5 ticks (3.0s)
+
+var searchTimer=null,loading=false;
+var activeSort={col:'profit',dir:'desc'};
+var refreshMs=30*60*1000,countdownSec=0,cdTimer=null;
+var RECO_MS=10*60*1000,recoCd=0,recoTmr=null;
+var activeTab='Calc';
+var detailItem=null,detailSeries=null;
+var seriesCache={},globalHoursData=null;
+var watchlist=JSON.parse(localStorage.getItem('osrs_wl5')||'[]');
+
+// Reco pagination
+var RECO_PER=12,recoPage=1,recoFilter='all',recoMinP=0,recoMinV=0;
+
+
+
+// ═══ DOM ═══
+function $(id){return document.getElementById(id)}
+var sInp=$('sInp'),cres=$('cres'),spn=$('spn');
+var sortBar=$('sortBar'),fgrp=$('fgrp'),fcount=$('fcount');
+var xBtn=$('xBtn'),refreshBtn=$('refreshBtn'),refInt=$('refInt');
+var rsec=$('rsec'),rres=$('rres'),rpag=$('rpag');
+var rrefBtn=$('rrefBtn'),rtmr=$('rtmr');
+var dov=$('dov'),dCon=$('dCon'),ldbar=$('ldbar');
+
+// ═══ HELPERS ═══
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function fmtN(n){if(n==null)return'—';var a=Math.abs(n),s=n<0?'-':'';if(a>=1e6)return s+(a/1e6).toFixed(2)+'M';if(a>=1e3)return s+(a/1e3).toFixed(1)+'K';return s+Math.round(a).toLocaleString()}
+function fmtGP(n){return fmtN(n)+' gp'}
+function fmtCD(sec){var m=Math.floor(sec/60),s=sec%60;return m+':'+(s<10?'0':'')+s}
+function timeAgo(ts){if(!ts)return'';var s=Math.floor(Date.now()/1000)-ts;if(s<0)s=0;if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'}
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v))}
+function iconURL(f){if(!f)return'';return'https://oldschool.runescape.wiki/images/'+f.replace(/\.png$/i,'').replace(/ /g,'_')+'_detail.png'}
+function profitFor(it){
+  var baseCost=(it.gePrice||0)+(naturePrice||0);
+  if(!fireStaffOn){
+    baseCost+=5*(firePrice||0);
+  }
+  return it.highalch-baseCost;
+}
+function totalVol(it){return(it.volHigh||0)+(it.volLow||0)}
+function liqLevel(v){return v>=100?'h':v>=20?'m':'l'}
+function liqLabel(l){return l==='h'?'Alta':l==='m'?'Media':'Baja'}
+function liqClass(l){return' lq-'+l}
+function castsPerHour(){ return 1200; }
+function traderScore(it){
+  var p=profitFor(it);if(p<=0)return-999;
+  var scoreVal = calcMode==='cast'? p: (calcMode==='act'? p*castsPerHour(): p*(it.limit||(castsPerHour()*4)));
+  var v=totalVol(it),liq=Math.log(1+v)/Math.log(1+500);
+  var age=it.geHighTime?(Date.now()/1000-it.geHighTime):999999;
+  var recency=Math.max(0,1-age/7200);
+  return scoreVal*liq*recency;
+}
+function showToast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2000)}
+
+// ═══ API ═══
+function fJSON(url){return fetch(url,{headers:{'User-Agent':UA}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function loadNature(){
+  return fJSON(GE+'/latest').then(function(d){
+    var p=d.data;
+    if(p){
+      var nr=p['561'];if(nr)naturePrice=nr.high||nr.low||naturePrice;
+      var fr=p['554'];if(fr)firePrice=fr.high||fr.low||firePrice;
+    }
+  }).catch(function(){
+    naturePrice=naturePrice||100;
+    firePrice=firePrice||5;
+  }).then(function(){
+    $('nrPrice').textContent=naturePrice?fmtGP(naturePrice):'N/A';
+    $('firePrice').textContent=firePrice?fmtGP(firePrice):'N/A';
+  });
+}
+function loadMapping(){if(mapping)return Promise.resolve();return fJSON(GE+'/mapping').then(function(d){mapping=d}).catch(function(){mapping=mapping||[]})}
+function loadPrices(){return fJSON(GE+'/latest').then(function(d){prices=d.data}).catch(function(){prices=prices||{}})}
+function load5m(){return fJSON(GE+'/5m').then(function(d){fiveMin=d.data}).catch(function(){fiveMin=fiveMin||{}})}
+function loadSeries(id){if(seriesCache[id])return Promise.resolve(seriesCache[id]);return fJSON(GE+'/timeseries?id='+id+'&timestep=5m').then(function(d){seriesCache[id]=d.data;return d.data}).catch(function(){return null})}
+
+// ═══ DATA REFRESH ═══
+function refreshData(){
+  refreshBtn.classList.add('on');rrefBtn.classList.add('on');ldbar.classList.add('go');prices=null;fiveMin=null;
+  return Promise.all([loadPrices(),loadNature(),load5m()]).then(function(){
+    ldbar.classList.remove('go');ldbar.classList.add('done');setTimeout(function(){ldbar.className='ldbar'},500);
+    $('lup').textContent='✓ '+new Date().toLocaleTimeString();$('lup').classList.add('ok');
+    setTimeout(function(){$('lup').classList.remove('ok')},2000);
+    countdownSec=Math.floor(refreshMs/1000);
+    if(currentQuery.length>=2){applyFilter();renderResults()}
+    loadRecoAll();buildGlobalHours();
+  }).catch(function(){}).then(function(){refreshBtn.classList.remove('on');rrefBtn.classList.remove('on')});
+}
+
+// ═══ ITEM BUILDER ═══
+function buildItem(item){
+  var p=prices&&prices[String(item.id)],v=fiveMin&&fiveMin[String(item.id)];
+  var it = {id:item.id,name:item.name,icon:item.icon||null,highalch:item.highalch,members:item.members,limit:item.limit,
+    gePrice:p?(p.high||p.low):null,geHighTime:p?p.highTime:null,geLowTime:p?p.lowTime:null,
+    volHigh:v?(v.highPriceVolume||0):0,volLow:v?(v.lowPriceVolume||0):0,avgHigh:v?(v.avgHighPrice||0):0,avgLow:v?(v.avgLowPrice||0):0};
+  calculateDerived(it);
+  return it;
+}
+function calculateDerived(it){
+  if(!it.gePrice||it.gePrice<=0){
+    it._profit = -999999;
+    it._gpH = -999999;
+    it._cycleProfit = -999999;
+    it._roi = 0;
+    it._score = -999999;
+    return;
+  }
+  var baseCost=it.gePrice+(naturePrice||0);
+  var fireCost=fireStaffOn ? 0 : 5*(firePrice||0);
+  baseCost+=fireCost;
+  it._profit = it.highalch - baseCost;
+  it._gpH = it._profit * 1200;
+  it._cycleProfit = it._profit * (it.limit || 4800);
+  
+  var invest = it.gePrice + (naturePrice||0) + fireCost;
+  it._roi = invest > 0 ? (it._profit / invest * 100) : 0;
+
+  if(it._profit <= 0){
+    it._score = -999;
+  } else {
+    var pVal = calcMode==='cast'? it._profit: (calcMode==='act'? it._gpH: it._cycleProfit);
+    var vol = it.volHigh + it.volLow;
+    var liq = Math.log(1+vol)/Math.log(1+500);
+    var age = it.geHighTime ? (Date.now()/1000 - it.geHighTime) : 999999;
+    var recency = Math.max(0, 1 - age/7200);
+    it._score = pVal * liq * recency;
+  }
+}
+function recalculateAllDatasets(){
+  if(results && results.length){
+    results.forEach(calculateDerived);
+  }
+  if(recoAllItems && recoAllItems.length){
+    recoAllItems.forEach(calculateDerived);
+    recoAllItems.sort(function(a,b){
+      var valA = calcMode==='cast'? a._profit: (calcMode==='act'? a._gpH: a._cycleProfit);
+      var valB = calcMode==='cast'? b._profit: (calcMode==='act'? b._gpH: b._cycleProfit);
+      return valB - valA;
+    });
+  }
+  if(recoCrashes && recoCrashes.length){
+    recoCrashes.forEach(calculateDerived);
+    recoCrashes.forEach(function(it){
+      if(it.avgHigh>0&&it.avgLow>0){
+        it._spreadVal=(it.avgHigh-it.avgLow)/it.avgHigh*100;
+      }else{
+        it._spreadVal=0;
+      }
+    });
+    recoCrashes.sort(function(a,b){return b._spreadVal-a._spreadVal});
+  }
+  if(trendingItems && trendingItems.length){
+    trendingItems.forEach(calculateDerived);
+  }
+}
+
+// ═══ SEARCH ═══
+function doSearch(q){
+  currentQuery=q;if(q.length<2){clearSearch();return}
+  loading=true;spn.classList.add('go');sortBar.style.display='none';fcount.textContent='';rsec.style.display='none';$('crashSec').style.display='none';
+  renderSkels();
+  loadMapping().then(function(){
+    if(!mapping){renderErr('No se pudo cargar items.');return}
+    load5m().then(function(){applyFilter();loading=false;spn.classList.remove('go');sortBar.style.display='flex';xBtn.classList.add('vis');renderResults()});
+  });
+}
+function clearSearch(){currentQuery='';results=[];sInp.value='';xBtn.classList.remove('vis');sortBar.style.display='none';fcount.textContent='';cres.innerHTML='';rsec.style.display='block';if(recoAllItems.length){renderRecoPage();renderCrashes(recoCrashes)}else renderEmpty();$('mscr').scrollTop=0;}
+function applyFilter(){
+  var ql=currentQuery.toLowerCase();
+  results=mapping.filter(function(it){
+    if(!it.highalch||it.highalch<=0)return false;if(!it.name.toLowerCase().includes(ql))return false;
+    if(filterMode==='f2p'&&it.members!==false)return false;if(filterMode==='p2p'&&it.members===false)return false;
+    var p=prices&&prices[String(it.id)];
+    if(!p||!(p.high||p.low))return false;
+    return true;
+  }).slice(0,50).map(buildItem);
+  doSort(results);fcount.textContent=results.length+' item'+(results.length!==1?'s':'');
+}
+
+function doSort(arr){
+  var s=activeSort,d=s.dir==='asc'?1:-1;
+  arr.sort(function(a,b){
+    var cmp=0;
+    switch(s.col){
+      case'profit':
+        var valA = calcMode==='cast'? a._profit: (calcMode==='act'? a._gpH: a._cycleProfit);
+        var valB = calcMode==='cast'? b._profit: (calcMode==='act'? b._gpH: b._cycleProfit);
+        cmp=(valA-valB)*d;
+        break;
+      case'score':cmp=(a._score-b._score)*d;break;
+      case'name':cmp=a.name.localeCompare(b.name)*d;break;
+      case'gePrice':cmp=((a.gePrice||0)-(b.gePrice||0))*d;break;
+      case'highalch':cmp=(a.highalch-b.highalch)*d;break;
+      case'volume':cmp=(totalVol(a)-totalVol(b))*d;break;
+    }return cmp;
+  });
+}
+function updateSortUI(){
+  sortBar.querySelectorAll('.sb').forEach(function(b){
+    var c=b.getAttribute('data-s'),on=c===activeSort.col;
+    b.classList.toggle('on',on);
+    var a=b.querySelector('.sa');a.textContent=on?(activeSort.dir==='desc'?'▼':'▲'):'';
+  });
+}
+
+function loadRecoAll(){
+  if(!mapping||!prices)return;
+  rrefBtn.classList.add('on');
+  load5m().then(function(){
+    var items=[];
+    var crashes=[];
+    for(var i=0;i<mapping.length;i++){
+      var raw=mapping[i];
+      if(!raw.highalch||raw.highalch<=0)continue;
+      var it=buildItem(raw);
+      if(!it.gePrice||it.gePrice<=0)continue;
+      var vol=totalVol(it);
+      if(vol<10)continue;
+      if(it._profit<=0)continue;
+      items.push(it);
+
+      if(it.avgHigh>0&&it.avgLow>0){
+        var spread=(it.avgHigh-it.avgLow)/it.avgHigh*100;
+        if(spread>8){
+          it._spreadVal=spread;
+          crashes.push(it);
+        }
+      }
+    }
+    items.sort(function(a,b){
+      var valA = calcMode==='cast'? a._profit: (calcMode==='act'? a._gpH: a._cycleProfit);
+      var valB = calcMode==='cast'? b._profit: (calcMode==='act'? b._gpH: b._cycleProfit);
+      return valB - valA;
+    });
+    crashes.sort(function(a,b){return b._spreadVal-a._spreadVal});
+    recoAllItems=items;
+    recoCrashes=crashes;
+    recoCd=Math.floor(RECO_MS/1000);
+    if(activeTab==='Calc'&&!currentQuery){
+      rsec.style.display='block';
+      renderRecoPage();
+      renderCrashes(recoCrashes);
+    }
+  }).catch(function(){}).then(function(){rrefBtn.classList.remove('on')});
+}
+function renderCrashes(crashes){
+  var el=$('crashRes'),sec=$('crashSec');
+  if(!crashes.length){sec.style.display='none';return}
+  sec.style.display='block';
+  var html='',limit=Math.min(crashes.length,10);
+  for(var i=0;i<limit;i++){
+    html+=renderCard(crashes[i],false,0);
+  }
+  el.innerHTML=html;
+}
+function applyRecoFilters(){
+  recoFilteredItems=recoAllItems.filter(function(it){
+    if(recoMinP>0&&it._profit<recoMinP)return false;
+    if(recoMinV>0&&totalVol(it)<recoMinV)return false;
+    if(filterMode==='f2p'&&it.members!==false)return false;
+    if(filterMode==='p2p'&&it.members===false)return false;
+    return true;
+  });
+}
+function renderRecoPage(){
+  applyRecoFilters();
+  if(!recoFilteredItems.length){rres.innerHTML='<div class="mgi nr">Sin deals que coincidan con los filtros</div>';rpag.innerHTML='';return}
+  var start=(recoPage-1)*RECO_PER,end=start+RECO_PER,slice=recoFilteredItems.slice(start,end);
+  var html='';
+  for(var i=0;i<slice.length;i++){
+    html+=renderCard(slice[i],true,start+i+1);
+  }
+  rres.innerHTML=html;
+  // Pagination
+  var totalPages=Math.ceil(recoFilteredItems.length/RECO_PER);
+  if(totalPages<=1){rpag.innerHTML='';return}
+  var ph='<button class="rpbtn" data-p="prev" '+(recoPage<=1?'disabled':'')+'>‹</button>';
+  for(var p=1;p<=totalPages;p++){
+    ph+='<button class="rpbtn'+(p===recoPage?' on':'')+'" data-p="'+p+'">'+p+'</button>';
+  }
+  ph+='<button class="rpbtn" data-p="next" '+(recoPage>=totalPages?'disabled':'')+'>›</button>';
+  ph+='<span class="rpinfo">'+recoFilteredItems.length+' deals · Pág '+recoPage+'/'+totalPages+'</span>';
+  rpag.innerHTML=ph;
+  rpag.querySelectorAll('.rpbtn:not(:disabled)').forEach(function(b){b.addEventListener('click',function(){
+    var v=this.getAttribute('data-p');
+    if(v==='prev')recoPage--;else if(v==='next')recoPage++;else recoPage=parseInt(v);
+    renderRecoPage();rres.scrollIntoView({behavior:'smooth',block:'start'});
+  })});
+}
+
+// ═══ RENDER CARD ═══
+function renderCard(it,isRec,rank){
+  var profit=it._profit,vol=totalVol(it),lq=liqLevel(vol);
+  var cls=profit>0?'pp':(profit<0?'pn':'pz');
+  var badge=it.members?'<span class="bdg bdg-p2">P2P</span>':'<span class="bdg bdg-f2">F2P</span>';
+  var imgH=it.icon?'<img src="'+esc(iconURL(it.icon))+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'<span class="ph">?</span>';
+  
+  var volH='';
+  if(vol>0){var parts=[];if(it.volHigh>0)parts.push('<span class="vh">Buy:'+fmtN(it.volHigh)+'@'+fmtN(it.avgHigh)+'</span>');if(it.volLow>0)parts.push('<span class="vl">Sell:'+fmtN(it.volLow)+'@'+fmtN(it.avgLow)+'</span>');volH=parts.join(' · ')}
+  else volH='<span class="vz">Sin trades</span>'+(it.geHighTime?' · hace '+timeAgo(it.geHighTime):'');
+  var rkH=isRec?'<span class="ic-rk">#'+rank+'</span>':'';
+
+  // Mostrar métrica según Modo
+  var modeMetricHTML = '';
+  if(calcMode==='cast'){
+    modeMetricHTML = '<div class="ic-pam '+cls+'">'+(profit>=0?'+':'')+fmtGP(profit)+'</div>';
+  } else if(calcMode==='act'){
+    modeMetricHTML = '<div class="ic-pam '+cls+'">'+(it._gpH>=0?'+':'')+fmtGP(it._gpH)+'/h</div>';
+  } else {
+    modeMetricHTML = '<div class="ic-pam '+cls+'">'+(it._cycleProfit>=0?'+':'')+fmtGP(it._cycleProfit)+'/4h</div>';
+  }
+
+  var roiHTML='<span class="bdg-roi '+(it._roi>0?'pp':'pn')+'">ROI: '+it._roi.toFixed(1)+'%</span>';
+  return '<div class="ic'+(isRec?' rec':'')+'" data-id="'+it.id+'">'+rkH+
+    '<div class="ic-ico">'+imgH+'</div>'+
+    '<div class="ic-inf"><div class="ic-nm">'+esc(it.name)+' '+badge+' '+roiHTML+' <span class="bdg-lq'+liqClass(lq)+'">'+liqLabel(lq)+'</span>'+(it.limit?' <span class="ic-lim">('+it.limit+'/4h)</span>':'')+'</div>'+
+    '<div class="ic-pr"><span><span class="ic-pl">GE:</span> <span class="ic-pv">'+(it.gePrice?fmtGP(it.gePrice):'N/A')+'</span></span><span><span class="ic-pl">Alch:</span> <span class="ic-pa">'+fmtGP(it.highalch)+'</span></span></div>'+
+    '<div class="ic-vol">'+volH+'</div></div>'+
+    '<div class="ic-prof">'+modeMetricHTML+
+    '<div class="ic-gxp">'+(calcMode==='cast'?(it._gpH>=0?'+':'')+fmtGP(it._gpH)+'/h':(profit>=0?'+':'')+fmtGP(profit)+'/cast')+'</div></div></div>';
+}
+function renderResults(){if(!results.length){renderNoRes(currentQuery);return}var h='';for(var i=0;i<results.length;i++)h+=renderCard(results[i],false,0);cres.innerHTML=h}
+function renderSkels(){var h='';for(var i=0;i<4;i++)h+='<div class="skel"></div>';cres.innerHTML=h}
+function renderErr(msg){spn.classList.remove('go');cres.innerHTML='<div class="mgi er">'+esc(msg)+'</div>'}
+function renderNoRes(q){cres.innerHTML='<div class="mgi nr">Sin resultados para "'+esc(q)+'"'+(filterMode!=='all'?' ('+filterMode.toUpperCase()+')':'')+'<div class="ht">Intenta otro término o cambia el filtro</div></div>'}
+function renderEmpty(){
+  cres.innerHTML='<div class="emt"><div class="emt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>'+
+    '<div class="emt-t">Buscar items para alchear</div><div class="emt-s">Escribe 2+ letras o toca una sugerencia</div>'+
+    '<div class="sugs">'+['Rune platebody','Maple longbow','Green d\'hide body','Adamant platebody','Rune kiteshield','Rune med helm','Rune sword','Fire rune','Nature rune'].map(function(s){return'<button class="sg" data-q="'+s+'">'+s+'</button>'}).join('')+'</div></div>';
+  cres.querySelectorAll('.sg').forEach(function(b){b.addEventListener('click',function(){sInp.value=this.getAttribute('data-q');doSearch(this.getAttribute('data-q'))})});
+}
+
+// ═══ ITEM DETAIL ═══
+function openDetail(id){
+  if(!mapping)return;var mi=mapping.find(function(m){return m.id===id});if(!mi)return;
+  var item=buildItem(mi);detailItem=item;
+
+
+  $('dName').textContent=item.name;
+  $('dSub').textContent=(item.members?'P2P · ':'F2P · ')+(item.limit?'Buy limit: '+item.limit+'/4h':'Sin buy limit');
+  var isFav=watchlist.indexOf(id)>=0;
+  $('dFav').classList.toggle('on',isFav);
+  $('dFav').querySelector('svg').setAttribute('fill',isFav?'currentColor':'none');
+  dov.classList.add('open');dCon.innerHTML='<div style="text-align:center;padding:40px;color:var(--txt2)">Cargando análisis...</div>';
+  loadSeries(id).then(function(s){detailSeries=s||[];renderDetail(item,detailSeries)});
+}
+function closeDetail(){dov.classList.remove('open');detailItem=null;detailSeries=null}
+
+function renderDetail(it,series){
+  var profit=profitFor(it),vol=totalVol(it);
+  var cls=profit>0?'var(--grn)':(profit<0?'var(--red)':'var(--yel)');
+  var imgH=it.icon?'<img src="'+esc(iconURL(it.icon))+'" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'<span class="ph" style="font-size:28px">?</span>';
+  
+  var costDetails=' (Nature)';
+  if(!fireStaffOn){
+    costDetails=' (Nature) + '+fmtGP(5*(firePrice||5))+' (5x Fire)';
+  }
+
+  var h='<div class="dhero"><div class="dico">'+imgH+'</div><div class="dst">'+
+    '<div style="font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.3px">Profit por alch</div>'+
+    '<div class="dprof" style="color:'+cls+'">'+fmtGP(profit)+'</div>'+
+    '<div class="dsg"><div class="dsbox"><div class="dsl">GE Precio</div><div class="dsv">'+(it.gePrice?fmtGP(it.gePrice):'N/A')+'</div></div>'+
+    '<div class="dsbox"><div class="dsl">Alch Valor</div><div class="dsv" style="color:var(--gold-b)">'+fmtGP(it.highalch)+'</div></div>'+
+    '<div class="dsbox"><div class="dsl">Costo Runa</div><div class="dsv">'+(naturePrice?fmtGP(naturePrice):'—')+costDetails+'</div></div>'+
+    '<div class="dsbox"><div class="dsl">Retorno (ROI)</div><div class="dsv" style="color:'+(it._roi>0?'var(--grn)':'var(--red)')+'">'+it._roi.toFixed(1)+'%</div></div>'+
+    '<div class="dsbox"><div class="dsl">Vol (5m)</div><div class="dsv" style="color:'+(vol>0?'var(--txt)':'var(--txt3)')+'">'+fmtN(vol)+'</div></div></div></div></div>';
+
+  // Metrics
+  var mt=calcMetrics(it,series);
+  h+='<div class="stit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>Métricas de Trader</div>'+
+    '<div class="mg">'+
+    '<div class="mc"><div class="mcl">Liquidez</div><div class="mcv '+mt.liq.c+'">'+mt.liq.t+'</div><div class="mcs">'+vol+' trades/5m</div></div>'+
+    '<div class="mc"><div class="mcl">Spread</div><div class="mcv '+mt.spread.c+'">'+mt.spread.t+'</div><div class="mcs">Buy vs Sell</div></div>'+
+    '<div class="mc"><div class="mcl">Tendencia</div><div class="mcv '+mt.trend.c+'">'+mt.trend.icon+' '+mt.trend.t+'</div><div class="mcs">'+mt.trend.d+'</div></div>'+
+    '<div class="mc"><div class="mcl">Volatilidad</div><div class="mcv '+mt.vol.c+'">'+mt.vol.t+'</div><div class="mcs">'+mt.vol.d+'</div></div></div>';
+
+  // Price Chart
+  h+='<div class="csec"><div class="stit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Precios (5m)</div>'+
+    '<div class="ccon"><canvas id="pChart" height="150"></canvas></div>'+
+    '<div class="cleg"><span><span class="dot" style="background:var(--grn)"></span>Buy (avgHigh)</span><span><span class="dot" style="background:var(--red)"></span>Sell (avgLow)</span></div></div>';
+
+  // Volume Chart
+  h+='<div class="csec"><div class="stit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Volumen (5m)</div>'+
+    '<div class="ccon"><canvas id="vChart" height="150"></canvas></div>'+
+    '<div class="cleg"><span><span class="dot" style="background:var(--grn)"></span>Buy Vol</span><span><span class="dot" style="background:var(--red)"></span>Sell Vol</span></div></div>';
+
+  dCon.innerHTML=h;
+  requestAnimationFrame(function(){drawPriceChart(series);drawVolChart(series)});
+
+  // Profit calc live
+  var prcQ=$('prcQty'),prcR=$('prcRes');
+  function updPrc(){
+    var qty=parseInt(prcQ.value)||0;if(qty<=0){prcR.innerHTML='Ingresa una cantidad válida';return}
+    var cost=(it.gePrice||0)*qty;
+    var nrCost=(naturePrice||0)*qty;
+    if(!fireStaffOn){
+      nrCost+=5*(firePrice||0)*qty;
+    }
+    var revenue=it.highalch*qty;
+    var net=revenue-cost-nrCost,roi=cost>0?(net/cost*100):0,xp=qty*65;
+    var cycles=it.limit?Math.ceil(qty/it.limit):1;
+    prcR.innerHTML='<b>Costo:</b> '+fmtGP(cost)+' (GE) + '+fmtGP(nrCost)+' (Runas) = '+fmtGP(cost+nrCost)+
+      '<br><b>Ganancia:</b> '+fmtGP(net)+(net>=0?'':'')+' <span style="color:'+(net>=0?'var(--grn)':'var(--red)')+'">('+roi.toFixed(1)+'%)</span>'+
+      '<br><b>XP Magia:</b> '+fmtN(xp)+
+      (it.limit?'<br><b>Ciclos buy limit:</b> '+cycles+' ('+cycles+'×4h = '+(cycles*4)+'h)': '')+
+      '<br><b>Profit por ciclo (4h):</b> '+fmtGP(Math.min(qty,it.limit||qty)*net/(qty||1));
+  }
+  prcQ.addEventListener('input',updPrc);updPrc();
+}
+
+function calcMetrics(it,series){
+  var vol=totalVol(it),lq=liqLevel(vol);
+  var liqT=lq==='h'?'Alta':lq==='m'?'Media':'Baja',liqC=lq==='h'?'u':lq==='m'?'n':'d';
+  var spT='—',spC='n';
+  if(it.avgHigh>0&&it.avgLow>0){var spPct=(it.avgHigh-it.avgLow)/it.avgHigh*100;spT=spPct.toFixed(1)+'%';spC=spPct<2?'u':spPct<5?'n':'d'}
+  var trT='—',trI='—',trC='n',trD='Sin datos';
+  if(series&&series.length>=10){
+    var pts=series.map(function(s){return s.avgHighPrice||0}).filter(function(p){return p>0});
+    if(pts.length>=10){
+      var pFirst=pts[0],pLast=pts[pts.length-1],pctC=pFirst>0?((pLast-pFirst)/pFirst*100):0;
+      if(pctC>0.5){trT='Alcista';trI='↗';trC='u'}else if(pctC<-0.5){trT='Bajista';trI='↘';trC='d'}else{trT='Estable';trI='→';trC='n'}
+      trD=(pctC>=0?'+':'')+pctC.toFixed(1)+'%';
+    }
+  }
+  var voT='—',voC='n',voD='Sin datos';
+  if(series&&series.length>=10){
+    var vp=series.map(function(s){return s.avgHighPrice||s.avgLowPrice||0}).filter(function(p){return p>0});
+    if(vp.length>=10){
+      var mn=vp.reduce(function(a,b){return a+b},0)/vp.length;
+      var va=vp.reduce(function(a,b){return a+(b-mn)*(b-mn)},0)/vp.length;
+      var cv=mn>0?(Math.sqrt(va)/mn*100):0;
+      voT=cv.toFixed(1)+'%';voC=cv<2?'u':cv<5?'n':'d';voD='σ='+fmtN(Math.round(Math.sqrt(va)))+' μ='+fmtN(Math.round(mn));
+    }
+  }
+  return{liq:{t:liqT,c:liqC},spread:{t:spT,c:spC},trend:{t:trT,icon:trI,c:trC,d:trD},vol:{t:voT,c:voC,d:voD}};
+}
+
+
+
+// ═══ CHARTS ═══
+function drawPriceChart(series){
+  var cv=document.getElementById('pChart');if(!cv||!series||!series.length)return;
+  var ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1,rect=cv.parentElement.getBoundingClientRect();
+  cv.width=rect.width*dpr;cv.height=150*dpr;cv.style.width=rect.width+'px';cv.style.height='150px';ctx.scale(dpr,dpr);
+  var W=rect.width,H=150,pd={t:12,r:12,b:22,l:48},cW=W-pd.l-pd.r,cH=H-pd.t-pd.b;
+  var hiP=[],loP=[];
+  for(var i=0;i<series.length;i++){if(series[i].avgHighPrice)hiP.push({x:i,y:series[i].avgHighPrice});if(series[i].avgLowPrice)loP.push({x:i,y:series[i].avgLowPrice})}
+  var all=hiP.concat(loP).map(function(p){return p.y});if(!all.length)return;
+  var mn=Math.min.apply(null,all),mx=Math.max.apply(null,all),rng=mx-mn||1;mn-=rng*.05;mx+=rng*.05;rng=mx-mn;
+  var mX=Math.max(hiP.length,loP.length,1)-1;
+  function tX(v){return pd.l+(mX>0?v/mX:0)*cW}function tY(v){return pd.t+(1-(v-mn)/rng)*cH}
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){var gy=pd.t+(g/4)*cH;ctx.beginPath();ctx.moveTo(pd.l,gy);ctx.lineTo(W-pd.r,gy);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.25)';ctx.font='9px sans-serif';ctx.textAlign='right';ctx.fillText(fmtN(Math.round(mx-(g/4)*rng)),pd.l-5,gy+3)}
+  if(series.length>=2){ctx.fillStyle='rgba(255,255,255,.25)';ctx.font='8px sans-serif';ctx.textAlign='center';
+    var ft=new Date(series[0].timestamp*1000),lt=new Date(series[series.length-1].timestamp*1000);
+    ctx.fillText(ft.getUTCHours()+':00',pd.l,H-5);ctx.fillText(lt.getUTCHours()+':00',W-pd.r,H-5)}
+  function drawL(pts,col){if(pts.length<2)return;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(tX(pts[0].x),tY(pts[0].y));
+    for(var j=1;j<pts.length;j++)ctx.lineTo(tX(pts[j].x),tY(pts[j].y));ctx.stroke();
+    ctx.lineTo(tX(pts[pts.length-1].x),pd.t+cH);ctx.lineTo(tX(pts[0].x),pd.t+cH);ctx.closePath();
+    ctx.fillStyle=col.replace('rgb','rgba').replace(')',',0.06)');ctx.fill()}
+  drawL(loP,'rgb(251,113,133)');drawL(hiP,'rgb(52,211,153)');
+}
+function drawVolChart(series){
+  var cv=document.getElementById('vChart');if(!cv||!series||!series.length)return;
+  var ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1,rect=cv.parentElement.getBoundingClientRect();
+  cv.width=rect.width*dpr;cv.height=150*dpr;cv.style.width=rect.width+'px';cv.style.height='150px';ctx.scale(dpr,dpr);
+  var W=rect.width,H=150,pd={t:12,r:12,b:22,l:48},cW=W-pd.l-pd.r,cH=H-pd.t-pd.b;
+  var data=[];for(var i=0;i<series.length;i++)data.push({h:series[i].highPriceVolume||0,l:series[i].lowPriceVolume||0});
+  if(!data.length)return;var mx=1;for(var i=0;i<data.length;i++){var t=data[i].h+data[i].l;if(t>mx)mx=t}
+  var bw=Math.max(1,cW/data.length-1);
+  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){var gy=pd.t+(g/4)*cH;ctx.beginPath();ctx.moveTo(pd.l,gy);ctx.lineTo(W-pd.r,gy);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.25)';ctx.font='9px sans-serif';ctx.textAlign='right';ctx.fillText(fmtN(Math.round(mx-(g/4)*mx)),pd.l-5,gy+3)}
+  for(var i=0;i<data.length;i++){var x=pd.l+(i/data.length)*cW,hH=(data[i].h/mx)*cH,lH=(data[i].l/mx)*cH;
+    ctx.fillStyle='rgba(52,211,153,0.65)';ctx.fillRect(x,pd.t+cH-hH,bw,hH);
+    ctx.fillStyle='rgba(251,113,133,0.65)';ctx.fillRect(x,pd.t+cH-hH-lH,bw,lH)}
+}
+
+// ═══ MARKET ═══
+function buildGlobalHours(){
+  if(!mapping||!fiveMin)return;
+  var topItems=mapping.filter(function(it){if(!it.highalch||it.highalch<=0)return false;var v=fiveMin[String(it.id)];return v&&((v.highPriceVolume||0)+(v.lowPriceVolume||0))>0})
+    .sort(function(a,b){var va=fiveMin[String(a.id)],vb=fiveMin[String(b.id)];return((vb.highPriceVolume||0)+(vb.lowPriceVolume||0))-((va.highPriceVolume||0)+(va.lowPriceVolume||0))}).slice(0,20);
+  var totalVol=0;for(var id in fiveMin){var v=fiveMin[id];totalVol+=(v.highPriceVolume||0)+(v.lowPriceVolume||0)}
+  $('msI').textContent=mapping.filter(function(it){return it.highalch&&it.highalch>0}).length;
+  $('msV').textContent=fmtN(totalVol);
+  trendingItems=topItems.slice(0,10).map(buildItem);renderTrending();
+
+  var cached=null;
+  try{cached=JSON.parse(localStorage.getItem('osrs_global_hours_cache'))}catch(e){}
+  var now=Date.now();
+  if(cached&&cached.hours&&(now-cached.timestamp<6*60*60*1000)){
+    globalHoursData=cached.hours;
+    renderGlobalHours(cached.hours);
+    return;
+  }
+
+  var hours=new Array(24).fill(0);
+  Promise.all(topItems.slice(0,8).map(function(it){
+    return fJSON(GE+'/timeseries?id='+it.id+'&timestep=1h').then(function(d){
+      if(!d.data)return;for(var i=0;i<d.data.length;i++){var h=new Date(d.data[i].timestamp*1000).getUTCHours();hours[h]+=(d.data[i].highPriceVolume||0)+(d.data[i].lowPriceVolume||0)}
+    }).catch(function(){});
+  })).then(function(){
+    var totalSum=hours.reduce(function(a,b){return a+b},0);
+    if(totalSum>0){
+      localStorage.setItem('osrs_global_hours_cache',JSON.stringify({timestamp:now,hours:hours}));
+    }
+    globalHoursData=hours;
+    renderGlobalHours(hours);
+  });
+}
+function renderGlobalHours(hours){
+  var grid=$('ghGrid');if(!grid)return;var mx=1;for(var _h=0;_h<24;_h++)if(hours[_h]>mx)mx=hours[_h];
+  var html='';
+  for(var _h=0;_h<24;_h++){
+    var v=hours[_h]||0,pct=mx>0?v/mx:0,op=(.06+pct*.6).toFixed(2);
+    var lbl=_h<10?'0'+_h:''+_h;
+    var txtCol = op > 0.35 ? '#000' : 'rgba(255,255,255,.85)';
+    html+='<div class="ghcell" style="background:rgba(201,168,76,'+op+')" title="'+_h+':00 UTC — '+fmtN(v)+'"><span style="color:'+txtCol+'">'+lbl+'</span><span class="gv" style="color:'+(op>0.35?'rgba(0,0,0,.6)':'rgba(255,255,255,.55)')+'">'+fmtN(v)+'</span></div>';
+  }
+  grid.innerHTML=html;
+  var sorted=hours.map(function(v,i){return{h:i,v:v}}).filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v});
+  var bH=sorted.length?sorted.slice(0,3).map(function(x){return(x.h<10?'0':'')+x.h+':00'}).join(', '):'—';
+  var wH=sorted.length?sorted.slice(-3).reverse().map(function(x){return(x.h<10?'0':'')+x.h+':00'}).join(', '):'—';
+  $('mHsum').innerHTML='<div class="hsc"><div class="hsl">⬆ Mejores horas (UTC)</div><div class="hsv best">'+bH+'</div></div><div class="hsc"><div class="hsl">⬇ Peores horas (UTC)</div><div class="hsv worst">'+wH+'</div></div>';
+}
+function renderTrending(){
+  var el=$('trendR');if(!trendingItems.length){el.innerHTML='<div style="color:var(--txt3);font-size:11px;padding:8px">Cargando...</div>';return}
+  var h='';
+  for(var i=0;i<trendingItems.length;i++){
+    var it=trendingItems[i],vol=totalVol(it),profit=it._profit,cls=profit>0?'pp':(profit<0?'pn':'pz');
+    var modeMetricHTML = '';
+    if(calcMode==='cast'){
+      modeMetricHTML = '<span class="'+cls+'" style="font-weight:600">'+(profit>=0?'+':'')+fmtGP(profit)+'</span>';
+    } else if(calcMode==='act'){
+      modeMetricHTML = '<span class="'+cls+'" style="font-weight:600">'+(it._gpH>=0?'+':'')+fmtGP(it._gpH)+'/h</span>';
+    } else {
+      modeMetricHTML = '<span class="'+cls+'" style="font-weight:600">'+(it._cycleProfit>=0?'+':'')+fmtGP(it._cycleProfit)+'/4h</span>';
+    }
+    h+='<div class="ic" data-id="'+it.id+'" style="padding:8px 10px"><div class="ic-ico" style="width:32px;height:32px">'+(it.icon?'<img src="'+esc(iconURL(it.icon))+'" style="width:26px;height:26px" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'" loading="lazy">':'<span class="ph">?</span>')+'</div>'+
+    '<div class="ic-inf"><div class="ic-nm" style="font-size:11px">'+esc(it.name)+'</div><div class="ic-pr"><span class="ic-pl">Vol:</span> <span class="ic-pv">'+fmtN(vol)+'</span> <span class="ic-pl">Profit:</span> '+modeMetricHTML+'</div></div></div>'
+  }
+  el.innerHTML=h;
+}
+
+// ═══ WATCHLIST ═══
+function saveWL(){localStorage.setItem('osrs_wl5',JSON.stringify(watchlist));var b=$('wlBdg');if(watchlist.length){b.style.display='flex';b.textContent=watchlist.length}else b.style.display='none'}
+function toggleFav(id){var i=watchlist.indexOf(id);if(i>=0)watchlist.splice(i,1);else watchlist.push(id);saveWL();
+  if(detailItem&&detailItem.id===id){var f=watchlist.indexOf(id)>=0;$('dFav').classList.toggle('on',f);$('dFav').querySelector('svg').setAttribute('fill',f?'currentColor':'none');showToast(f?'⭐ Guardado en favoritos':'Quitado de favoritos')}
+  if(activeTab==='Watch')renderWL()}
+function renderWL(){
+  var el=$('wlR');if(!watchlist.length){el.innerHTML='<div class="wle">Aun no tienes favoritos.<br>Abre el detalle de un item y toca ⭐</div>';$('wlTot').textContent='';return}
+  if(!mapping||!prices){el.innerHTML='<div class="wle">Cargando datos...</div>';return}
+  var items=[];for(var i=0;i<watchlist.length;i++){var m=mapping.find(function(x){return x.id===watchlist[i]});if(m)items.push(buildItem(m))}
+  var tp=0,h='';
+  for(var i=0;i<items.length;i++){
+    var it=items[i],profit=it._profit;
+    if(profit>0)tp+=it._cycleProfit;
+    var cls=profit>0?'pp':(profit<0?'pn':'pz'),vol=totalVol(it);
+
+    var modeMetricHTML = '';
+    if(calcMode==='cast'){
+      modeMetricHTML = '<span class="'+cls+'" style="font-weight:600">'+(profit>=0?'+':'')+fmtGP(profit)+'</span>';
+    } else if(calcMode==='act'){
+      modeMetricHTML = '<span class="'+cls+'" style="font-weight:600">'+(it._gpH>=0?'+':'')+fmtGP(it._gpH)+'/h</span>';
+    } else {
+      modeMetricHTML = '<span class="'+cls+'" style="font-weight:600">'+(it._cycleProfit>=0?'+':'')+fmtGP(it._cycleProfit)+'/4h</span>';
+    }
+
+    var subValText = calcMode==='cast' ? 'GP/h: ' + (it._gpH>=0?'+':'')+fmtGP(it._gpH) : 'cast: ' + (profit>=0?'+':'')+fmtGP(profit);
+    var roiHTML='<span class="bdg-roi '+(it._roi>0?'pp':'pn')+'" style="margin-left:4px">ROI: '+it._roi.toFixed(1)+'%</span>';
+    h+='<div class="ic" data-id="'+it.id+'"><div class="ic-ico" style="width:36px;height:36px">'+(it.icon?'<img src="'+esc(iconURL(it.icon))+'" style="width:28px;height:28px" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'" loading="lazy">':'<span class="ph">?</span>')+'</div>'+
+    '<div class="ic-inf"><div class="ic-nm" style="font-size:12px">'+esc(it.name)+roiHTML+(it.limit?' <span class="ic-lim">('+it.limit+'/4h)</span>':'')+'</div>'+
+    '<div class="ic-pr"><span class="ic-pl">GE:</span> <span class="ic-pv">'+(it.gePrice?fmtGP(it.gePrice):'N/A')+'</span> <span class="ic-pl">Profit:</span> '+modeMetricHTML+'</div>'+
+    '<div class="ic-vol">Vol(5m): '+fmtN(vol)+' · ' + subValText + '</div></div>'+
+    '<button class="dact" style="color:var(--red);flex-shrink:0" data-rm="'+it.id+'" title="Quitar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>'
+  }
+  el.innerHTML=h;$('wlTot').innerHTML=items.length+' items · total: <span style="color:'+(tp>0?'var(--grn)':'var(--red)')+'">'+fmtGP(tp)+'</span>/4h';
+  el.querySelectorAll('[data-rm]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();toggleFav(parseInt(this.getAttribute('data-rm')))})});
+}
+
+// ═══ SHARE ═══
+function shareItem(){
+  if(!detailItem)return;var it=detailItem,profit=profitFor(it),vol=totalVol(it);
+  var txt='🔮 '+it.name+' ('+(it.members?'P2P':'F2P')+')\n'+
+    '💰 Profit: '+fmtGP(profit)+'/alch'+(it.limit?' · Limit: '+it.limit+'/4h':'')+'\n'+
+    '📊 GE: '+(it.gePrice?fmtGP(it.gePrice):'N/A')+' · Alch: '+fmtGP(it.highalch)+' · Nature: '+(naturePrice?fmtGP(naturePrice):'?')+'\n'+
+    '📦 Vol(5m): '+fmtN(vol)+' · Liquidez: '+liqLabel(liqLevel(vol))+'\n'+
+    '📅 OSRS Alch Pro';
+  try {
+    navigator.clipboard.writeText(txt).then(function(){showToast('📋 Copiado al portapapeles')});
+  } catch(e) {
+    showToast('No se pudo copiar');
+  }
+}
+
+// ═══ TABS ═══
+function switchTab(tab){
+  activeTab=tab;document.querySelectorAll('.tb').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')===tab)});
+  document.querySelectorAll('.tc').forEach(function(c){c.classList.remove('on')});
+  $('t'+tab).classList.add('on');
+  if(tab==='Market'&&mapping&&!globalHoursData)buildGlobalHours();
+  if(tab==='Watch')renderWL();
+  if(tab==='Calc'){if(currentQuery.length>=2)renderResults();else if(recoAllItems.length){rsec.style.display='block';renderRecoPage()}else renderEmpty()}
+}
+
+// ═══ COUNTDOWNS ═══
+function startCD(){stopCD();if(refreshMs<=0){$('cdtx').textContent='—';return}
+  $('cdtx').classList.remove('go');cdTimer=setInterval(function(){countdownSec--;if(countdownSec<=0){$('cdtx').textContent='...';$('cdtx').classList.add('go');refreshData()}else{$('cdtx').textContent=fmtCD(countdownSec);$('cdtx').classList.remove('go')}},1000)}
+function stopCD(){if(cdTimer){clearInterval(cdTimer);cdTimer=null}}
+function startRecoCD(){stopRecoCD();rtmr.textContent=fmtCD(recoCd);recoTmr=setInterval(function(){recoCd--;if(recoCd<=0){rtmr.textContent='...';loadRecoAll();recoCd=Math.floor(RECO_MS/1000)}else rtmr.textContent=fmtCD(recoCd)},1000)}
+function stopRecoCD(){if(recoTmr){clearInterval(recoTmr);recoTmr=null}}
+
+
+
+
+
+function updateStaffButton(){
+  var btn = $('staffBtn');
+  btn.textContent = 'Staff: ' + (fireStaffOn ? 'ON' : 'OFF');
+  btn.classList.toggle('on', fireStaffOn);
+  $('firePriceBox').style.display = fireStaffOn ? 'none' : 'block';
+}
+
+function recalcAll(){
+  recalculateAllDatasets();
+  if(currentQuery.length>=2){
+    applyFilter();
+    renderResults();
+  } else {
+    loadRecoAll();
+  }
+  if(detailItem){
+    loadSeries(detailItem.id).then(function(s){
+      detailSeries = s || [];
+      renderDetail(detailItem, detailSeries);
+    });
+  }
+  if(activeTab==='Watch') renderWL();
+  if(activeTab==='Market') renderTrending();
+}
+
+// ═══ EVENTS ═══
+sInp.addEventListener('input',function(){var q=this.value.trim();xBtn.classList.toggle('vis',q.length>0);clearTimeout(searchTimer);searchTimer=setTimeout(function(){doSearch(q)},300)});
+xBtn.addEventListener('click',clearSearch);
+refreshBtn.addEventListener('click',refreshData);
+$('refNow').addEventListener('click',refreshData);
+fgrp.addEventListener('click',function(e){var b=e.target.closest('.pb');if(!b)return;filterMode=b.getAttribute('data-f');
+  fgrp.querySelectorAll('.pb').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-f')===filterMode)});
+  if(currentQuery.length>=2){applyFilter();renderResults()}else loadRecoAll()});
+
+$('mgrp').addEventListener('click', function(e){
+  var b=e.target.closest('.pb');if(!b)return;
+  calcMode=b.getAttribute('data-m');
+  localStorage.setItem('osrs_calc_mode', calcMode);
+  $('mgrp').querySelectorAll('.pb').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-m')===calcMode)});
+  recalcAll();
+});
+
+// SORT: click = replace (single sort)
+sortBar.addEventListener('click',function(e){var b=e.target.closest('.sb');if(!b)return;var c=b.getAttribute('data-s');
+  if(activeSort.col===c){activeSort.dir=activeSort.dir==='desc'?'asc':'desc'}else{activeSort={col:c,dir:c==='name'?'asc':'desc'}}
+  updateSortUI();doSort(results);renderResults()});
+
+// Reco filters
+$('rfApply').addEventListener('click',function(){
+  recoMinP=parseInt($('rfMinP').value)||0;
+  recoMinV=parseInt($('rfMinV').value)||0;
+  recoPage=1;
+  renderRecoPage();
+});
+rrefBtn.addEventListener('click',function(){refreshData()});
+document.querySelector('.hdr-l').addEventListener('click',function(){refreshData()});
+
+refInt.addEventListener('change',function(){refreshMs=parseInt(this.value)*1000;if(refreshMs>0){countdownSec=Math.floor(refreshMs/1000);startCD()}else{stopCD();$('cdtx').textContent='—'}});
+
+// Config Alch Controls
+
+$('staffBtn').addEventListener('click', function(){
+  fireStaffOn = !fireStaffOn;
+  localStorage.setItem('osrs_fire_staff', fireStaffOn);
+  updateStaffButton();
+  recalcAll();
+});
+
+
+
+
+
+// Click delegation
+function handleCardClick(e){
+  var card = e.target.closest('.ic');
+  if(!card) return;
+  if(e.target.closest('[data-rm]')) return;
+  var id = parseInt(card.getAttribute('data-id'));
+  if(id) openDetail(id);
+}
+$('cres').addEventListener('click', handleCardClick);
+$('rres').addEventListener('click', handleCardClick);
+$('crashRes').addEventListener('click', handleCardClick);
+$('wlR').addEventListener('click', handleCardClick);
+$('trendR').addEventListener('click', handleCardClick);
+
+// Tabs
+document.querySelectorAll('.tb').forEach(function(b){b.addEventListener('click',function(){switchTab(this.getAttribute('data-t'))})});
+
+// Detail
+$('dBack').addEventListener('click',closeDetail);
+$('dFav').addEventListener('click',function(){if(detailItem)toggleFav(detailItem.id)});
+$('dShare').addEventListener('click',shareItem);
+
+// Market search
+var mst=null;
+$('mSrch').addEventListener('input',function(){var q=this.value.trim();$('mClr').classList.toggle('vis',q.length>0);clearTimeout(mst);
+  mst=setTimeout(function(){if(q.length>=2&&mapping){var ql=q.toLowerCase();var f=mapping.find(function(it){return it.highalch&&it.highalch>0&&it.name.toLowerCase().includes(ql)});if(f)openDetail(f.id)}},500)});
+$('mClr').addEventListener('click',function(){$('mSrch').value='';this.classList.remove('vis')});
+
+
+
+// ═══ INIT ═══
+$('nrImg').innerHTML='<img src="https://oldschool.runescape.wiki/images/Nature_rune_detail.png" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">';
+saveWL();renderEmpty();
+
+// Cargar configs locales en UI
+
+
+updateStaffButton();
+$('mgrp').querySelectorAll('.pb').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-m')===calcMode)});
+
+
+
+Promise.all([loadNature(),loadPrices()]).then(function(){
+  $('lup').textContent='✓ '+new Date().toLocaleTimeString();countdownSec=Math.floor(refreshMs/1000);startCD();
+  loadMapping().then(function(){load5m().then(function(){loadRecoAll();startRecoCD()})});
+});
+})();
+</script>
+</body>
+</html>
